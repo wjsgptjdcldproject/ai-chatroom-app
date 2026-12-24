@@ -260,6 +260,19 @@ def main():
     wconn = (BUILD / "android/web/index.html").read_text(encoding="utf-8")
     rec("C7 v1.0.4 연결 화면 safe-area(--safe-area-inset-top/bottom · viewport-fit=cover)",
         "--safe-area-inset-top" in wconn and "--safe-area-inset-bottom" in wconn and "viewport-fit=cover" in wconn)
+    # v1.0.5 ActionBar 제거 — 연결 화면(MainActivity) 위에 겹치던 AppCompat ActionBar(Toolbar) 완전 제거
+    nobar_main = all(k in mja for k in [
+        "supportRequestWindowFeature(Window.FEATURE_NO_TITLE)",
+        "getSupportActionBar()", "ab.hide()", "hideActionBar();"]) and mja.index("supportRequestWindowFeature") < mja.index("super.onCreate(savedInstanceState)")
+    rec("C7 v1.0.5 ActionBar 제거 MainActivity(super 이전 FEATURE_NO_TITLE · hideActionBar)", nobar_main)
+    launch = stx.split("AppTheme.NoActionBarLaunch")[1] if "AppTheme.NoActionBarLaunch" in stx else ""
+    nobar_style = ('<item name="windowActionBar">false</item>' in launch and '<item name="windowNoTitle">true</item>' in launch
+                   and '<item name="android:windowNoTitle">true</item>' in launch
+                   and 'parent="Theme.SplashScreen"' in launch)
+    rec("C7 v1.0.5 styles.xml NoActionBarLaunch(windowActionBar=false · windowNoTitle=true · android:windowNoTitle)", nobar_style)
+    rec("C7 v1.0.5 AppTheme 부모 NoActionBar", 'name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar"' in stx)
+    rec("C7 v1.0.5 연결 화면 meta app-version == %s" % aver,
+        ('<meta name="app-version" content="%s">' % aver) in wconn)
     rn = BUILD / "release-notes" / ("v%s.md" % aver)
     rec("C7 release-notes/v%s.md 존재" % aver, rn.is_file() and "- " in rn.read_text(encoding="utf-8"))
 
@@ -275,8 +288,43 @@ def main():
     pc = subprocess.run([sys.executable, "-m", "py_compile",
                          str(BUILD / "scripts/update_release_manifest.py"),
                          str(BUILD / "scripts/make_release_manifest.py"),
-                         str(BUILD / "scripts/make_icons.py")], capture_output=True, text=True)
+                         str(BUILD / "scripts/make_icons.py"),
+                         str(BUILD / "scripts/check_version_gate.py")], capture_output=True, text=True)
     rec("C9 python 스크립트 py_compile", pc.returncode == 0, pc.stderr[-200:])
+
+    # C9 v1.0.5 버전 3자 일치 하드게이트 (package.json · version.json · index.html meta app-version)
+    gate = BUILD / "scripts" / "check_version_gate.py"
+    r = subprocess.run([sys.executable, str(gate), "--expect", aver], capture_output=True, text=True, cwd=str(BUILD))
+    rec("C9 version-gate PASS(현재 저장소 · expect=%s)" % aver, r.returncode == 0 and "[version-gate] PASS" in r.stdout,
+        (r.stdout or r.stderr).strip().splitlines()[-1] if (r.stdout or r.stderr).strip() else "")
+    r = subprocess.run([sys.executable, str(gate), "--expect", "9.9.9"], capture_output=True, text=True, cwd=str(BUILD))
+    rec("C9 version-gate --expect 불일치 → exit 1", r.returncode == 1 and "FAIL" in r.stdout)
+    # index.html meta 만 1.0.0 으로 어긋난 사본 → exit 1 (v1.0.4 사고 재현)
+    gtmp = pathlib.Path(tempfile.mkdtemp())
+    try:
+        for rel in ("windows/package.json", "android/package.json", "version.json", "android/web/index.html",
+                    "android/android/app/build.gradle"):
+            dst = gtmp / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes((BUILD / rel).read_bytes())
+        h = (gtmp / "android/web/index.html").read_text(encoding="utf-8")
+        h = h.replace('<meta name="app-version" content="%s">' % aver, '<meta name="app-version" content="1.0.0">')
+        (gtmp / "android/web/index.html").write_text(h, encoding="utf-8")
+        r = subprocess.run([sys.executable, str(gate), "--root", str(gtmp), "--expect", aver], capture_output=True, text=True)
+        rec("C9 version-gate index.html meta 어긋나면 exit 1(v1.0.4 사고 재현)", r.returncode == 1 and "FAIL G4" in r.stdout)
+        # version.json latest_version 만 어긋난 사본 → exit 1
+        vjd = json.loads((gtmp / "version.json").read_text(encoding="utf-8"))
+        vjd["latest_version"] = "1.0.4"
+        (gtmp / "version.json").write_text(json.dumps(vjd, ensure_ascii=False), encoding="utf-8")
+        (gtmp / "android/web/index.html").write_bytes((BUILD / "android/web/index.html").read_bytes())
+        r = subprocess.run([sys.executable, str(gate), "--root", str(gtmp), "--expect", aver], capture_output=True, text=True)
+        rec("C9 version-gate version.json latest_version 어긋나면 exit 1", r.returncode == 1 and "FAIL G2" in r.stdout)
+    finally:
+        shutil.rmtree(gtmp, ignore_errors=True)
+    # C9 워크플로 prepare 잡에 하드게이트 스텝 포함
+    wf2 = (BUILD / ".github/workflows/build-apps.yml").read_text(encoding="utf-8")
+    gate_before_build = ("check_version_gate.py --expect" in wf2) and (wf2.index("check_version_gate.py") < wf2.index("\n  windows:"))
+    rec("C9 워크플로 prepare 잡에 check_version_gate 스텝(빌드 잡보다 앞)", gate_before_build)
 
     passed = sum(1 for r in results if r["pass"])
     total = len(results)

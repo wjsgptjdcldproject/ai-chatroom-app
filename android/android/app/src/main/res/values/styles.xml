@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- Base application theme. -->
-    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+    <!-- Base application theme — v1.0.5: NoActionBar 로 바꿔 어떤 화면에도 AppCompat ActionBar 가 붙지 않게. -->
+    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
         <!-- Customize your theme here. -->
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
     </style>
 
     <!-- v1.0.4 Edge-to-Edge: 상태바·내비게이션 바를 투명하게, 라이트 배경 위에서 아이콘을 어둡게.
@@ -28,8 +30,18 @@
     </style>
 
 
+    <!-- v1.0.5: MainActivity(연결 화면) 시작 테마 — AppCompat ActionBar 완전 제거.
+         v1.0.3·v1.0.4 는 parent=Theme.SplashScreen 에 windowActionBar/windowNoTitle 가 없어서
+         AppCompat 이 ActionBar(Toolbar, 369px=98.4 CSS)를 만들어 Edge-to-Edge 웹뷰 위에 겹쳤다.
+         → windowActionBar=false · windowNoTitle=true(+ android:windowNoTitle) 를 테마에 직접 넣고,
+           MainActivity 에서도 super.onCreate 이전 supportRequestWindowFeature(FEATURE_NO_TITLE) 로 이중 차단. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="windowActionModeOverlay">true</item>
         <!-- v1.0.4 Edge-to-Edge: 스플래시 동안에도 상태바·내비게이션 바 투명 + 어두운 아이콘 -->
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
@@ -37,5 +49,7 @@
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
     </style>
 </resources>

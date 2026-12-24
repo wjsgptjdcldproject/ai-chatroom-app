@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
+<meta name="app-version" content="1.0.5">
 <title>피클과 아이들 — 서버 연결</title>
 <style>
   :root{--ink:#12251b;--muted:#5d6f64;--line:rgba(18,37,27,.12);--brand:#18b25a;--brand-d:#0f8f45;--bg1:#f2fbf5;--bg2:#e6f4ec}
@@ -61,6 +62,7 @@
      · 스킴이 없으면 도메인은 https://, 로컬(127.0.0.1·localhost·사설 IP)은 http:// 로 붙인다. */
   var KEY = "aichatroom.serverUrl";
   var DEFAULT_URL = "https://chat.trendpicklog.com";
+  var APP_VERSION = ((document.querySelector('meta[name="app-version"]') || {}).content || "1.0.5").trim();
   var $ = function(id){ return document.getElementById(id); };
   function isLoopback(h){ return /^(localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|\[::1\])$/i.test(h); }
   function parseServer(s){
@@ -84,6 +86,7 @@
   $("url").value = saved || DEFAULT_URL;
   if(saved){ $("saved").style.display = "block"; $("saved").textContent = "저장된 서버: " + saved; }
   var cap = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.ChatroomShell;
+  $("ver").textContent = "v" + APP_VERSION;
   if(cap && cap.getAppVersion) cap.getAppVersion().then(function(r){ if(r && r.version) $("ver").textContent = "v" + r.version; }).catch(function(){});
   // 네이티브 저장소(SharedPreferences)와 한 곳으로 맞춘다(P1-1)
   if(cap && cap.getSavedUrl) cap.getSavedUrl().then(function(r){

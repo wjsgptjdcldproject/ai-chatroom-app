@@ -94,6 +94,11 @@ jobs:
           echo "ref_type=$REF_TYPE" >> "$GITHUB_OUTPUT"
           echo "빌드 버전: v$VER (tag v$VER · publish=$PUBLISH · prerelease=$PRE · ref_type=$REF_TYPE)"
 
+      # v1.0.5 하드게이트: package.json · version.json · index.html meta app-version 3자 일치.
+      # (v1.0.4 사고: webapp/index.html meta 1.0.3 인 채 1.0.4 를 빌드해 앱이 강제 업데이트 게이트에 막혔음)
+      - name: Version hard gate (package.json · version.json · index.html meta app-version)
+        run: python3 scripts/check_version_gate.py --expect "${{ steps.v.outputs.version }}"
+
   # ────────────────────────────────────────────────────────── windows (.exe)
   windows:
     needs: prepare

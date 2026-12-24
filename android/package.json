@@ -1,6 +1,6 @@
 {
   "name": "ai-chatroom-android",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "description": "피클과 아이들 — Android 래퍼 (Capacitor · com.chunbong.aichatroom)",
   "author": "춘봉 (Pickle)",
