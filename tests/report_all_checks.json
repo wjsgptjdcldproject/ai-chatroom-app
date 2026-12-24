@@ -1,7 +1,7 @@
 {
   "total": 38,
-  "passed": 37,
-  "failed": 1,
+  "passed": 38,
+  "failed": 0,
   "node": "/workspace/bin/node24/bin/node",
   "results": [
     {
@@ -141,8 +141,8 @@
     },
     {
       "name": "C5 update/make release manifest 테스트",
-      "pass": false,
-      "detail": "=== 21 / 46 PASS ==="
+      "pass": true,
+      "detail": "=== 46 / 46 PASS ==="
     },
     {
       "name": "C6 Windows main/preload 테스트(node)",
