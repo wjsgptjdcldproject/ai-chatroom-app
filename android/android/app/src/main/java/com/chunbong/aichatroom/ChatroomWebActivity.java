@@ -13,6 +13,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.CookieManager;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -56,6 +57,7 @@ import java.util.regex.Pattern;
 public class ChatroomWebActivity extends AppCompatActivity {
 
     public static final String EXTRA_URL = "url";
+    public static final String EXTRA_LAUNCH_URL = "launch_url";   // v1.0.3: ?token=… 포함 1회용 첫 로드 URL(저장 안 함)
     private static final long CHECK_INTERVAL_MS = 5 * 60 * 1000L;
     private static final int MAX_MANIFEST_BYTES = 256 * 1024;
 
@@ -66,7 +68,8 @@ public class ChatroomWebActivity extends AppCompatActivity {
     private LinearLayout errOverlay;
     private TextView errTxt;
 
-    private String serverUrl;
+    private String serverUrl;      // 기준 주소(쿼리 없음)
+    private String launchUrl;      // 첫 로드 1회용(토큰 포함 가능)
     private String serverHost;
     private String appVersion;
     private VersionInfo current;
@@ -74,6 +77,12 @@ public class ChatroomWebActivity extends AppCompatActivity {
     private boolean blocked = false;
     private boolean checking = false;
     private boolean firstResume = true;
+    // v1.0.3: 로딩 워치독·오프라인 자동 재시도
+    private Runnable loadTimeout = null;
+    private long retryDelayMs = 8000L;
+    private final Runnable autoRetry = new Runnable() {
+        @Override public void run() { if (webView != null) loadWeb(); }
+    };
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable periodicCheck = new Runnable() {
@@ -86,12 +95,15 @@ public class ChatroomWebActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         appVersion = ChatroomShellPlugin.appVersion(this);
-        serverUrl = ChatroomShellPlugin.normalizeUrl(getIntent() != null ? getIntent().getStringExtra(EXTRA_URL) : null);
+        serverUrl = ChatroomShellPlugin.normalizeBase(getIntent() != null ? getIntent().getStringExtra(EXTRA_URL) : null);
         if (serverUrl == null) {
             Toast.makeText(this, "서버 주소가 올바르지 않습니다.", Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
+        String l = getIntent() != null ? getIntent().getStringExtra(EXTRA_LAUNCH_URL) : null;
+        launchUrl = ChatroomShellPlugin.sameOrigin(serverUrl, l) ? l : null;   // 같은 origin 일 때만 토큰 URL 허용
+        try { if (getIntent() != null) getIntent().removeExtra(EXTRA_LAUNCH_URL); } catch (Exception ignored) {}
         try { serverHost = Uri.parse(serverUrl).getHost(); } catch (Exception e) { serverHost = null; }
 
         buildUi();
@@ -110,12 +122,21 @@ public class ChatroomWebActivity extends AppCompatActivity {
         if (webView != null) webView.onResume();
         if (firstResume) { firstResume = false; return; }
         checkVersion(false);
+        // v1.0.3: 백그라운드에서 돌아오면 웹앱에 즉시 새로고침 신호(폴링 3초 대기 없이 최신 메시지)
+        if (webView != null && webLoaded) {
+            try {
+                webView.evaluateJavascript(
+                    "(function(){try{window.dispatchEvent(new Event('focus'));document.dispatchEvent(new Event('visibilitychange'));}catch(e){}})()",
+                    null);
+            } catch (Exception ignored) {}
+        }
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         if (webView != null) webView.onPause();
+        try { CookieManager.getInstance().flush(); } catch (Exception ignored) {}   // v1.0.3: 인증 쿠키 디스크 반영
     }
 
     @Override
@@ -178,19 +199,44 @@ public class ChatroomWebActivity extends AppCompatActivity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);   // v1.0.3: https 고정 도메인 · 혼합 콘텐츠 차단
+        try {
+            CookieManager cm = CookieManager.getInstance();
+            cm.setAcceptCookie(true);
+            cm.setAcceptThirdPartyCookies(webView, false);
+        } catch (Exception ignored) {}
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String u = (request != null && request.getUrl() != null) ? request.getUrl().toString() : null;
                 return handleUrl(u);
             }
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                // v1.0.3: 로딩 워치독 — 15초 안에 안 뜨면 오프라인 안내(무한 스피너 방지)
+                cancelLoadTimeout();
+                loadTimeout = new Runnable() {
+                    @Override public void run() {
+                        if (webView != null && progress.getVisibility() == View.VISIBLE && errOverlay.getVisibility() != View.VISIBLE) {
+                            showError("응답 시간 초과 (15초)");
+                        }
+                    }
+                };
+                handler.postDelayed(loadTimeout, 15000L);
+            }
             @Override public void onPageFinished(WebView view, String url) {
+                cancelLoadTimeout();
                 progress.setVisibility(View.GONE);
+                retryDelayMs = 8000L;
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request != null && request.isForMainFrame()) {
                     String desc = (error != null && error.getDescription() != null) ? error.getDescription().toString() : "";
                     showError(desc);
+                }
+            }
+            @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, android.webkit.WebResourceResponse errorResponse) {
+                // v1.0.3: 터널이 죽으면 Cloudflare 5xx HTML(530 등)이 그대로 뜨는 문제 → 오류 화면으로 안내(401 로그인 화면은 그대로 표시)
+                if (request != null && request.isForMainFrame() && errorResponse != null && errorResponse.getStatusCode() >= 500) {
+                    showError("HTTP " + errorResponse.getStatusCode());
                 }
             }
         });
@@ -283,6 +329,7 @@ public class ChatroomWebActivity extends AppCompatActivity {
 
         Button retry = mkButton("다시 시도", Color.parseColor("#18B25A"), Color.WHITE);
         retry.setOnClickListener(v -> {
+            retryDelayMs = 8000L;
             errOverlay.setVisibility(View.GONE);
             webView.setVisibility(View.VISIBLE);
             loadWeb();
@@ -337,7 +384,7 @@ public class ChatroomWebActivity extends AppCompatActivity {
     private VersionInfo fetchVersion() {
         HttpURLConnection conn = null;
         try {
-            URL url = new URL(serverUrl + "/version.json?t=" + System.currentTimeMillis());
+            URL url = new URL(serverUrl + "/version.json?t=" + System.currentTimeMillis());   // serverUrl 은 쿼리 없는 기준 주소(v1.0.3)
             conn = (HttpURLConnection) url.openConnection();
             conn.setConnectTimeout(8000);
             conn.setReadTimeout(8000);
@@ -439,8 +486,14 @@ public class ChatroomWebActivity extends AppCompatActivity {
 
     // ------------------------------------------------------------ web loading
 
+    private void cancelLoadTimeout() {
+        if (loadTimeout != null) { handler.removeCallbacks(loadTimeout); loadTimeout = null; }
+    }
+
     private void loadWeb() {
         if (blocked) return;
+        handler.removeCallbacks(autoRetry);
+        cancelLoadTimeout();
         errOverlay.setVisibility(View.GONE);
         progress.setVisibility(View.VISIBLE);
         webView.setVisibility(View.VISIBLE);
@@ -451,17 +504,25 @@ public class ChatroomWebActivity extends AppCompatActivity {
         webLoaded = true;
         Map<String, String> headers = new HashMap<>();
         headers.put("X-Client-Version", appVersion);
-        webView.loadUrl(serverUrl, headers);
+        // v1.0.3: 첫 로드는 토큰 포함 launchUrl 이 있으면 그것으로(1회용), 없으면 기준 주소
+        String first = launchUrl != null ? launchUrl : serverUrl;
+        launchUrl = null;
+        webView.loadUrl(first, headers);
     }
 
     private void showError(String desc) {
+        cancelLoadTimeout();
         progress.setVisibility(View.GONE);
         String msg = "피클과 아이들 서버에 연결하지 못했습니다.\n\n" + serverUrl
                 + (TextUtils.isEmpty(desc) ? "" : "\n(" + desc + ")")
-                + "\n\n서버가 실행 중인지, 같은 네트워크인지 확인해 주세요.";
+                + "\n\n서버가 켜져 있는지·인터넷 연결을 확인해 주세요. " + (retryDelayMs / 1000) + "초 후 자동으로 다시 연결합니다."
+                + "\n주소가 바뀌었다면 '서버 주소 변경'을 눌러 새 링크(기본 https://chat.trendpicklog.com)를 넣어 주세요.";
         errTxt.setText(msg);
         webView.setVisibility(View.INVISIBLE);
         errOverlay.setVisibility(View.VISIBLE);
+        handler.removeCallbacks(autoRetry);
+        handler.postDelayed(autoRetry, retryDelayMs);
+        retryDelayMs = Math.min(retryDelayMs * 2, 60000L);
     }
 
     // ------------------------------------------------------------- navigation

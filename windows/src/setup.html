@@ -39,8 +39,8 @@
     </div>
     <form id="f" autocomplete="off" novalidate>
       <label for="url">서버 주소</label>
-      <input id="url" name="url" type="url" placeholder="http://127.0.0.1:8787" spellcheck="false" autocapitalize="off">
-      <p class="hint">기본값 <code>http://127.0.0.1:8787</code> — 이 PC에서 피클과 아이들 서버(<code>python3 webapp/server.py</code>)를 켠 경우 그대로 연결하세요.<br>다른 PC·터널의 서버라면 그 주소(<code>http://…</code> 또는 <code>https://…</code>)를 입력합니다.</p>
+      <input id="url" name="url" type="url" placeholder="https://chat.trendpicklog.com" spellcheck="false" autocapitalize="off">
+      <p class="hint">기본 고정 주소 <code>https://chat.trendpicklog.com</code> — 링크에 <code>?token=…</code> 이 붙어 있으면 그대로 붙여 넣으세요(토큰이 저장됩니다).<br>이 PC에서 서버를 직접 띄운 경우에만 <code>http://127.0.0.1:8787</code> 를 입력합니다.</p>
       <div class="row">
         <button class="primary" type="submit">연결</button>
         <button class="ghost" type="button" id="cancel">취소</button>
@@ -56,16 +56,25 @@
   if (!api) { $("err").textContent = "앱 초기화에 실패했습니다."; return; }
   api.getSetup().then(function(info){
     if (!info) return;
-    $("url").value = info.serverUrl || info.defaultUrl || "http://127.0.0.1:8787";
+    $("url").value = info.serverUrl || info.defaultUrl || "https://chat.trendpicklog.com";
     $("ver").textContent = "v" + info.appVersion;
     $("url").focus();
     $("url").select();
   }).catch(function(){});
   $("cancel").addEventListener("click", function(){ api.cancelSetup(); });
+  function normalizeInput(v){
+    var s = String(v == null ? "" : v).trim();
+    if (!s) return "";
+    if (!/^https?:\/\//i.test(s)) {
+      var isLocal = /^(localhost|127\.0\.0\.1|10\.\d{1,3}\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(s);
+      s = (isLocal ? "http://" : "https://") + s;
+    }
+    return s;
+  }
   $("f").addEventListener("submit", function(ev){
     ev.preventDefault();
     $("err").textContent = "";
-    api.saveServerUrl($("url").value).then(function(res){
+    api.saveServerUrl(normalizeInput($("url").value)).then(function(res){
       if (!res || !res.ok) $("err").textContent = (res && res.error) || "저장하지 못했습니다.";
     }).catch(function(e){ $("err").textContent = "저장하지 못했습니다: " + (e && e.message ? e.message : e); });
   });

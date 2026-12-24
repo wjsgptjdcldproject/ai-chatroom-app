@@ -15,7 +15,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 
 const APP_VERSION = app.getVersion();
-const DEFAULT_SERVER_URL = process.env.CHATROOM_URL || 'http://127.0.0.1:8787';
+const DEFAULT_SERVER_URL = process.env.CHATROOM_URL || 'https://chat.trendpicklog.com';   // v1.0.3: 고정 도메인(구 127.0.0.1:8787)
 const HEADER_VERSION = 'X-Client-Version';
 const DOWNLOAD_HOSTS = new Set([
   'github.com',
@@ -25,7 +25,8 @@ const DOWNLOAD_HOSTS = new Set([
 
 let mainWindow = null;
 let setupWindow = null;
-let currentServerUrl = null; // 메인 창이 지금 보고 있는 단톡방 서버 (같은 서버 판정 기준)
+let currentServerUrl = null; // 메인 창이 지금 보고 있는 단톡방 서버 '기준 주소'(쿼리 제외)
+let pendingLaunchUrl = null;  // ?token=… 포함 1회용 첫 로드 URL — 파일에 저장하지 않는다
 
 // ------------------------------------------------------------------ settings
 
@@ -52,8 +53,8 @@ function saveSettings(s) {
   }
 }
 
-/** http/https 절대 URL만 허용. 끝 슬래시 제거. 이상하면 null. */
-function normalizeServerUrl(input) {
+/** 입력 URL → { base(저장용·기준 주소, 쿼리 제외), launch(첫 로드용, ?token= 포함) } 또는 null. (v1.0.3) */
+function splitServerInput(input) {
   const s = String(input == null ? '' : input).trim();
   if (!s) return null;
   let u;
@@ -64,21 +65,27 @@ function normalizeServerUrl(input) {
   }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
   if (!u.hostname) return null;
-  let out = u.toString();
-  out = out.replace(/\/+$/, '');
-  return out;
+  const base = u.origin + (u.pathname && u.pathname !== '/' ? u.pathname.replace(/\/+$/, '') : '');
+  const launch = base + (u.search || '');
+  return { base, launch };
+}
+
+function normalizeServerUrl(input) {
+  const r = splitServerInput(input);
+  return r ? r.base : null;
 }
 
 function getServerUrl() {
   const s = loadSettings();
-  return normalizeServerUrl(s.serverUrl) || normalizeServerUrl(DEFAULT_SERVER_URL) || 'http://127.0.0.1:8787';
+  return normalizeServerUrl(s.serverUrl) || normalizeServerUrl(DEFAULT_SERVER_URL) || null;
 }
 
 // ------------------------------------------------------------------- helpers
 
 function isSameHost(urlA, urlB) {
   try {
-    return new URL(urlA).hostname.toLowerCase() === new URL(urlB).hostname.toLowerCase();
+    // v1.0.3: 호스트명이 아니라 origin(프로토콜+호스트+포트)까지 비교 — https→http 다운그레이드 이동 차단
+    return new URL(urlA).origin.toLowerCase() === new URL(urlB).origin.toLowerCase();
   } catch (e) {
     return false;
   }
@@ -116,9 +123,11 @@ function installHeaderInjection() {
 // -------------------------------------------------------------------- windows
 
 function createMainWindow(serverUrl) {
-  currentServerUrl = serverUrl;
+  currentServerUrl = serverUrl;   // 기준 주소(쿼리 없음)
+  const firstLoad = pendingLaunchUrl || serverUrl;   // ?token=… 은 첫 로드에만
+  pendingLaunchUrl = null;
   if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.loadURL(serverUrl);
+    mainWindow.loadURL(firstLoad);
     if (!mainWindow.isVisible()) mainWindow.show();
     return mainWindow;
   }
@@ -142,6 +151,8 @@ function createMainWindow(serverUrl) {
   });
 
   mainWindow.once('ready-to-show', () => mainWindow.show());
+  // v1.0.3: 첫 페이지(오프라인 안내 포함) 로딩이 느려도 창이 영영 안 보이는 일이 없게 4초 폴백
+  setTimeout(() => { if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) mainWindow.show(); }, 4000);
 
   mainWindow.on('closed', () => {
     mainWindow = null;
@@ -189,7 +200,7 @@ function createMainWindow(serverUrl) {
     });
   });
 
-  mainWindow.loadURL(serverUrl);
+  mainWindow.loadURL(firstLoad);
   return mainWindow;
 }
 
@@ -228,7 +239,10 @@ function reloadMain() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const cur = mainWindow.webContents.getURL();
   if (!cur || cur.startsWith('file://')) {
-    mainWindow.loadURL(getServerUrl());
+    const u = getServerUrl();
+    if (!u) { openSetupWindow(); return; }
+    mainWindow.loadURL(pendingLaunchUrl || u);
+    pendingLaunchUrl = null;
   } else {
     mainWindow.webContents.reload();
   }
@@ -294,22 +308,23 @@ function registerIpc() {
   ipcMain.handle('setup:get', (event) => {
     if (!isSetupSender(event)) return null;
     return {
-      serverUrl: getServerUrl(),
-      defaultUrl: normalizeServerUrl(DEFAULT_SERVER_URL) || 'http://127.0.0.1:8787',
+      serverUrl: getServerUrl() || '',
+      defaultUrl: normalizeServerUrl(DEFAULT_SERVER_URL) || 'https://chat.trendpicklog.com',
       appVersion: APP_VERSION
     };
   });
 
   ipcMain.handle('setup:save', (event, input) => {
     if (!isSetupSender(event)) return { ok: false, error: '허용되지 않은 요청입니다.' };
-    const url = normalizeServerUrl(input);
-    if (!url) return { ok: false, error: 'http:// 또는 https:// 로 시작하는 서버 주소를 입력해 주세요.' };
+    const parts = splitServerInput(input);
+    if (!parts) return { ok: false, error: 'http:// 또는 https:// 로 시작하는 서버 주소를 입력해 주세요.' };
     const s = loadSettings();
-    s.serverUrl = url;
+    s.serverUrl = parts.base;          // v1.0.3: 기준 주소만 저장(?token=… 은 저장하지 않음)
     saveSettings(s);
-    createMainWindow(url); // 먼저 메인 창을 띄운 뒤 연결 창을 닫는다 (창 0개 → 종료 방지)
+    pendingLaunchUrl = (parts.launch !== parts.base) ? parts.launch : null;
+    createMainWindow(parts.base); // 먼저 메인 창을 띄운 뒤 연결 창을 닫는다 (창 0개 → 종료 방지)
     if (setupWindow && !setupWindow.isDestroyed()) setupWindow.close();
-    return { ok: true, url };
+    return { ok: true, url: parts.base };
   });
 
   ipcMain.on('setup:cancel', (event) => {
@@ -329,7 +344,10 @@ function registerIpc() {
   ipcMain.on('app:reconnect', (event) => {
     if (!isMainSender(event)) return;
     if (!mainWindow || mainWindow.isDestroyed()) return;
-    mainWindow.loadURL(getServerUrl());
+    const u = getServerUrl();
+    if (!u) { openSetupWindow(); return; }   // v1.0.3: 저장 주소가 없으면 설정 창
+    mainWindow.loadURL(pendingLaunchUrl || u);
+    pendingLaunchUrl = null;
   });
 
   ipcMain.on('shell:openExternal', (event, url) => {

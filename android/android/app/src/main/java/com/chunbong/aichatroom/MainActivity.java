@@ -2,16 +2,21 @@ package com.chunbong.aichatroom;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 
 /**
- * 피클과 아이들 Android 진입점 (Capacitor).
- *  - 첫 실행: 번들된 서버 연결 화면(web/index.html)을 그대로 보여 준다.
- *  - 저장된 서버 주소가 있으면 ChatroomWebActivity 를 바로 위에 띄운다(뒤로 가면 연결 화면으로 돌아와 주소 변경 가능).
+ * 피클과 아이들 Android 진입점 (Capacitor) — v1.0.3
+ *  - 첫 실행: 번들된 서버 연결 화면(web/index.html).
+ *  - 저장된 기준 주소가 있으면 ChatroomWebActivity 를 바로 위에 띄운다(뒤로 가면 연결 화면).
+ *  - 딥링크 https://chat.trendpicklog.com/?token=… (또는 aichatroom://?token=…) 를 받으면
+ *    기준 주소만 저장하고, 토큰 포함 URL 은 1회용 launchUrl 로 넘겨 바로 웹뷰를 연다.
  */
 public class MainActivity extends BridgeActivity {
+
+    public static final String DEEP_LINK_HOST = "chat.trendpicklog.com";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -19,17 +24,55 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
 
-        boolean showSettings = getIntent() != null && getIntent().getBooleanExtra("settings", false);
-        SharedPreferences sp = getSharedPreferences(ChatroomShellPlugin.PREFS, MODE_PRIVATE);
-        String saved = sp.getString(ChatroomShellPlugin.KEY_URL, "");
-        if (!showSettings && saved != null && !saved.isEmpty() && savedInstanceState == null) {
-            try {
-                Intent i = new Intent(this, ChatroomWebActivity.class);
-                i.putExtra(ChatroomWebActivity.EXTRA_URL, saved);
-                startActivity(i);
-            } catch (Exception ignored) {
-                // 연결 화면이 그대로 남는다.
+        if (savedInstanceState == null) {
+            if (handleDeepLink(getIntent())) return;
+            boolean showSettings = getIntent() != null && getIntent().getBooleanExtra("settings", false);
+            SharedPreferences sp = getSharedPreferences(ChatroomShellPlugin.PREFS, MODE_PRIVATE);
+            String saved = sp.getString(ChatroomShellPlugin.KEY_URL, "");
+            if (!showSettings && saved != null && !saved.isEmpty()) {
+                openWeb(saved, null);
             }
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleDeepLink(intent);   // 앱이 켜져 있을 때 링크를 눌러도 열림
+    }
+
+    private boolean handleDeepLink(Intent intent) {
+        if (intent == null) return false;
+        Uri data = intent.getData();
+        if (data == null) return false;
+        String scheme = data.getScheme() == null ? "" : data.getScheme().toLowerCase();
+        String host = data.getHost() == null ? "" : data.getHost().toLowerCase();
+        String launch;
+        if ("https".equals(scheme) && DEEP_LINK_HOST.equals(host)) {
+            launch = data.toString();
+        } else if ("aichatroom".equals(scheme)) {
+            String q = data.getEncodedQuery();
+            launch = "https://" + DEEP_LINK_HOST + "/" + (q != null && !q.isEmpty() ? "?" + q : "");
+        } else {
+            return false;
+        }
+        String base = ChatroomShellPlugin.normalizeBase(launch);
+        if (base == null) return false;
+        SharedPreferences sp = getSharedPreferences(ChatroomShellPlugin.PREFS, MODE_PRIVATE);
+        sp.edit().putString(ChatroomShellPlugin.KEY_URL, base).apply();   // 기준 주소만 저장
+        return openWeb(base, launch);
+    }
+
+    private boolean openWeb(String base, String launch) {
+        try {
+            Intent i = new Intent(this, ChatroomWebActivity.class);
+            i.putExtra(ChatroomWebActivity.EXTRA_URL, base);
+            if (launch != null) i.putExtra(ChatroomWebActivity.EXTRA_LAUNCH_URL, launch);
+            startActivity(i);
+            return true;
+        } catch (Exception e) {
+            return false;
         }
     }
 }

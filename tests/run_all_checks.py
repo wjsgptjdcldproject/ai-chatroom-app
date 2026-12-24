@@ -213,13 +213,20 @@ def main():
     sxml = (BUILD / "android/android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
     rec("C7 strings.xml app_name=피클과 아이들", "<string name=\"app_name\">피클과 아이들</string>" in sxml)
     bg = (BUILD / "android/android/app/build.gradle").read_text(encoding="utf-8")
-    rec("C7 build.gradle versionName 1.0.2 · versionCode 10002 · signing 블록",
-        'versionName "1.0.2"' in bg and "versionCode 10002" in bg and "chatroom-signing" in bg and "minifyEnabled false" in bg)
+    aver = json.loads((BUILD / "android/package.json").read_text(encoding="utf-8"))["version"]
+    _m = aver.split(".")
+    avercode = int(_m[0]) * 10000 + int(_m[1]) * 100 + int(_m[2])
+    rec("C7 build.gradle versionName %s · versionCode %d · signing 블록" % (aver, avercode),
+        ('versionName "%s"' % aver) in bg and ("versionCode %d" % avercode) in bg and "chatroom-signing" in bg and "minifyEnabled false" in bg)
     icxml = (BUILD / "android/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml").read_text(encoding="utf-8")
     rec("C7 어댑티브 아이콘(공식 아이콘 반영 mipmap)", "ic_launcher_foreground" in icxml)
     jmx = (BUILD / "android/android/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
-    rec("C7 manifest: ChatroomWebActivity · cleartext · INTERNET",
-        'android:name=".ChatroomWebActivity"' in jmx and 'android:usesCleartextTraffic="true"' in jmx and "android.permission.INTERNET" in jmx)
+    # v1.0.3: usesCleartextTraffic=false + network_security_config(127.0.0.1·localhost 만 cleartext) + allowBackup=false
+    nsc = (BUILD / "android/android/app/src/main/res/xml/network_security_config.xml")
+    rec("C7 manifest: ChatroomWebActivity · cleartext=false · networkSecurityConfig · allowBackup=false · INTERNET",
+        'android:name=".ChatroomWebActivity"' in jmx and 'android:usesCleartextTraffic="false"' in jmx
+        and 'android:networkSecurityConfig="@xml/network_security_config"' in jmx and 'android:allowBackup="false"' in jmx
+        and "android.permission.INTERNET" in jmx and nsc.is_file() and 'cleartextTrafficPermitted="false"' in nsc.read_text(encoding="utf-8"))
 
     # C8 apply 스크립트 멱등성
     if node:

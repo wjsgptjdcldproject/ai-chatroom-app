@@ -131,7 +131,8 @@ function flush() { return new Promise((r) => setImmediate(r)); }
 
   // W2 setup:get
   const info = state.ipcHandle['setup:get']({ sender: setupWin.webContents });
-  check('W2 setup:get → 기본 서버·버전', info && info.serverUrl === 'http://127.0.0.1:8787' && info.appVersion === '1.0.0', JSON.stringify(info));
+  // v1.0.3: 기본 서버 주소가 고정 도메인 https://chat.trendpicklog.com 으로 바뀜(구 127.0.0.1:8787)
+  check('W2 setup:get → 기본 서버·버전', info && info.serverUrl === 'https://chat.trendpicklog.com' && info.defaultUrl === 'https://chat.trendpicklog.com' && info.appVersion === '1.0.0', JSON.stringify(info));
   check('W2 setup:get 다른 sender 거부', state.ipcHandle['setup:get']({ sender: {} }) === null);
 
   // W3 잘못된 주소 거부

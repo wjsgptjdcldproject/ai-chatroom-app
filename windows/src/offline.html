@@ -33,9 +33,9 @@
     <div class="url" id="u"></div>
     <div class="code" id="c"></div>
     <div class="tips">
-      ① 서버 실행 확인 — VM·PC에서 <code>cd ~/ai-chatroom &amp;&amp; python3 webapp/server.py</code><br>
-      ② 이 PC에서 켠 서버라면 주소가 <code>http://127.0.0.1:8787</code> 인지 확인<br>
-      ③ 주소가 바뀌었으면 아래 <b>서버 주소 변경</b>으로 새 주소를 저장
+      ① 인터넷 연결·서버 상태 확인 — 이 창은 8초마다 자동으로 다시 연결합니다<br>
+      ② 기본 고정 주소는 <code>https://chat.trendpicklog.com</code> (아래 주소가 다르면 <b>서버 주소 변경</b>)<br>
+      ③ 이 PC에서 직접 띄운 서버라면 <code>python webapp\server.py</code> 실행 후 <code>http://127.0.0.1:8787</code>
     </div>
     <div class="row">
       <button class="primary" type="button" id="retry">다시 시도</button>
@@ -54,6 +54,13 @@
   if (!api) return;
   document.getElementById("retry").addEventListener("click", function(){ api.reconnect(); });
   document.getElementById("setup").addEventListener("click", function(){ api.showSetup(); });
+  // v1.0.3: 오프라인 안내 중 자동 재연결(8초 간격, 최대 30회) — 서버/터널이 살아나면 자동 복귀
+  var tries = 0;
+  var auto = setInterval(function(){
+    tries++;
+    if (tries > 30) { clearInterval(auto); return; }
+    api.reconnect();
+  }, 8000);
 })();
 </script>
 </body>

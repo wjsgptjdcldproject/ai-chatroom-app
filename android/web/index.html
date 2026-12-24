@@ -42,8 +42,8 @@
     </div>
     <form id="f" autocomplete="off" novalidate>
       <label for="url">서버 주소</label>
-      <input id="url" name="url" type="url" inputmode="url" placeholder="http://127.0.0.1:8787" spellcheck="false" autocapitalize="off">
-      <p class="hint">예: 같은 PC 안에서 켠 서버 <code>http://127.0.0.1:8787</code> · 같은 와이파이의 PC <code>http://192.168.0.10:8787</code> · https 터널 주소</p>
+      <input id="url" name="url" type="url" inputmode="url" placeholder="https://chat.trendpicklog.com/?token=…" spellcheck="false" autocapitalize="off">
+      <p class="hint">받은 접속 링크(<code>https://…/?token=…</code>)를 그대로 붙여 넣으세요. 기본 고정 주소는 <code>https://chat.trendpicklog.com</code> 입니다.<br>이 폰에서 켠 서버만 <code>http://127.0.0.1:8787</code> — 폰에서는 <code>127.0.0.1</code> 이 폰 자신을 가리켜 연결되지 않습니다.</p>
       <div class="row">
         <button class="primary" type="submit">연결</button>
         <button class="ghost" type="button" id="clear">지우기</button>
@@ -55,36 +55,61 @@
   </main>
 <script>
 (function(){
+  /* v1.0.3 연결 화면
+     · 기본 주소: 고정 도메인 https://chat.trendpicklog.com (구 127.0.0.1:8787 은 폰 자신이라 연결 불가였음)
+     · ?token=… 쿼리를 절대 떼지 않는다. 기준(base)은 저장, 토큰 포함(launch)은 1회 로드로만 네이티브에 넘긴다.
+     · 스킴이 없으면 도메인은 https://, 로컬(127.0.0.1·localhost·사설 IP)은 http:// 로 붙인다. */
   var KEY = "aichatroom.serverUrl";
-  var DEFAULT_URL = "http://127.0.0.1:8787";
+  var DEFAULT_URL = "https://chat.trendpicklog.com";
   var $ = function(id){ return document.getElementById(id); };
-  function normalize(s){
+  function isLoopback(h){ return /^(localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|\[::1\])$/i.test(h); }
+  function parseServer(s){
     s = String(s == null ? "" : s).trim();
     if(!s) return null;
-    if(!/^https?:\/\//i.test(s)) s = "http://" + s;
+    if(!/^https?:\/\//i.test(s)){
+      var host = s.split(/[\/?#:]/)[0];
+      var lan = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(host);
+      s = (lan ? "http://" : "https://") + s;
+    }
     try {
       var u = new URL(s);
       if(u.protocol !== "http:" && u.protocol !== "https:") return null;
       if(!u.hostname) return null;
-      return (u.origin + (u.pathname === "/" ? "" : u.pathname.replace(/\/+$/, "")) );
+      var base = u.origin + (u.pathname === "/" ? "" : u.pathname.replace(/\/+$/, ""));
+      return { base: base, launch: base + (u.search || "") };
     } catch(e){ return null; }
   }
   function savedUrl(){ try { return localStorage.getItem(KEY) || ""; } catch(e){ return ""; } }
   var saved = savedUrl();
   $("url").value = saved || DEFAULT_URL;
   if(saved){ $("saved").style.display = "block"; $("saved").textContent = "저장된 서버: " + saved; }
-  window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.ChatroomShell && Capacitor.Plugins.ChatroomShell.getAppVersion &&
-    Capacitor.Plugins.ChatroomShell.getAppVersion().then(function(r){ if(r && r.version) $("ver").textContent = "v" + r.version; }).catch(function(){});
-  $("clear").addEventListener("click", function(){ try{ localStorage.removeItem(KEY); }catch(e){} $("url").value = DEFAULT_URL; $("saved").style.display = "none"; $("err").textContent = ""; });
+  var cap = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.ChatroomShell;
+  if(cap && cap.getAppVersion) cap.getAppVersion().then(function(r){ if(r && r.version) $("ver").textContent = "v" + r.version; }).catch(function(){});
+  // 네이티브 저장소(SharedPreferences)와 한 곳으로 맞춘다(P1-1)
+  if(cap && cap.getSavedUrl) cap.getSavedUrl().then(function(r){
+    if(r && r.url && !saved){ saved = r.url; try{ localStorage.setItem(KEY, saved); }catch(e){} $("url").value = saved; $("saved").style.display = "block"; $("saved").textContent = "저장된 서버: " + saved; }
+  }).catch(function(){});
+  $("clear").addEventListener("click", function(){
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    if(cap && cap.clearSavedUrl) cap.clearSavedUrl().catch(function(){});
+    $("url").value = DEFAULT_URL; $("saved").style.display = "none"; $("err").textContent = "";
+  });
   $("f").addEventListener("submit", function(ev){
     ev.preventDefault();
-    var url = normalize($("url").value);
-    if(!url){ $("err").textContent = "http:// 또는 https:// 주소를 입력해 주세요."; return; }
+    var p = parseServer($("url").value);
+    if(!p){ $("err").textContent = "http:// 또는 https:// 주소를 입력해 주세요."; return; }
+    try {
+      var host = new URL(p.base).hostname;
+      if(isLoopback(host)){
+        $("err").textContent = "127.0.0.1·localhost는 이 휴대폰 자신입니다. 받은 접속 링크(https://…/?token=…)를 붙여 넣어 주세요.";
+        return;
+      }
+    } catch(e){}
     $("err").textContent = "";
-    try { localStorage.setItem(KEY, url); } catch(e){}
-    var p = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.ChatroomShell;
-    if(p && p.open){ p.open({ url: url }).catch(function(e){ $("err").textContent = "연결에 실패했습니다: " + (e && e.message ? e.message : e); }); }
-    else { window.location.href = url; }
+    try { localStorage.setItem(KEY, p.base); } catch(e){}   // 토큰(쿼리)은 저장하지 않는다
+    var c = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.ChatroomShell;
+    if(c && c.open){ c.open({ url: p.base, launchUrl: p.launch }).catch(function(e){ $("err").textContent = "연결에 실패했습니다: " + (e && e.message ? e.message : e); }); }
+    else { window.location.href = p.launch; }
   });
 })();
 </script>

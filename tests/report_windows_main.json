@@ -16,7 +16,7 @@
     {
       "name": "W2 setup:get → 기본 서버·버전",
       "pass": true,
-      "detail": "{\"serverUrl\":\"http://127.0.0.1:8787\",\"defaultUrl\":\"http://127.0.0.1:8787\",\"appVersion\":\"1.0.0\"}"
+      "detail": "{\"serverUrl\":\"https://chat.trendpicklog.com\",\"defaultUrl\":\"https://chat.trendpicklog.com\",\"appVersion\":\"1.0.0\"}"
     },
     {
       "name": "W2 setup:get 다른 sender 거부",
@@ -264,7 +264,7 @@
       "detail": ""
     },
     {
-      "name": "H4 산출물 이름 실제 규칙(version 1.0.2 → AI-Chatroom-Setup-1.0.2.exe)",
+      "name": "H4 산출물 이름 실제 규칙(version 1.0.3 → AI-Chatroom-Setup-1.0.3.exe)",
       "pass": true,
       "detail": ""
     }
