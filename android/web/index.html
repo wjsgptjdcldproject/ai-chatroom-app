@@ -11,7 +11,7 @@
   html,body{height:100%}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
     color:var(--ink);background:radial-gradient(1200px 700px at 15% -10%,var(--bg1),var(--bg2) 60%,#dfeee5);min-height:100%;
-    display:flex;align-items:center;justify-content:center;padding:24px 18px calc(24px + env(safe-area-inset-bottom))}
+    display:flex;align-items:center;justify-content:center;padding:calc(24px + var(--safe-area-inset-top, env(safe-area-inset-top))) 18px calc(24px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)))}
   .card{width:min(440px,100%);background:rgba(255,255,255,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
     border:1px solid rgba(255,255,255,.9);border-radius:28px;padding:28px 22px 22px;box-shadow:0 22px 60px rgba(20,60,35,.14)}
   .hero{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}

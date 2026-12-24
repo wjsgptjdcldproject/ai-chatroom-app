@@ -1,6 +1,6 @@
 {
-  "total": 38,
-  "passed": 38,
+  "total": 44,
+  "passed": 44,
   "failed": 0,
   "node": "/workspace/.tools/node/bin/node",
   "results": [
@@ -90,29 +90,29 @@
       "detail": ""
     },
     {
-      "name": "C3 prepare 시뮬 v1.0.3 → rc 0",
+      "name": "C3 prepare 시뮬 v1.0.4 → rc 0",
       "pass": true,
-      "detail": "빌드 버전: v1.0.3 (tag v1.0.3 · publish=true · prerelease=false · ref_type=tag)\n\nversion=1.0.3\ntag=v1.0.3\npublish=true\nprerelease=false\nref_type=tag"
+      "detail": "빌드 버전: v1.0.4 (tag v1.0.4 · publish=true · prerelease=false · ref_type=tag)\n\nversion=1.0.4\ntag=v1.0.4\npublish=true\nprerelease=false\nref_type=tag"
     },
     {
-      "name": "C3 prepare 시뮬 1.0.3 → rc 0",
+      "name": "C3 prepare 시뮬 1.0.4 → rc 0",
       "pass": true,
-      "detail": "빌드 버전: v1.0.3 (tag v1.0.3 · publish=true · prerelease=false · ref_type=branch)\n\nversion=1.0.3\ntag=v1.0.3\npublish=true\nprerelease=false\nref_type=branch"
+      "detail": "빌드 버전: v1.0.4 (tag v1.0.4 · publish=true · prerelease=false · ref_type=branch)\n\nversion=1.0.4\ntag=v1.0.4\npublish=true\nprerelease=false\nref_type=branch"
     },
     {
       "name": "C3 prepare 시뮬 main → rc 0",
       "pass": true,
-      "detail": "빌드 버전: v1.0.3 (tag v1.0.3 · publish=true · prerelease=false · ref_type=branch)\n\nversion=1.0.3\ntag=v1.0.3\npublish=true\nprerelease=false\nref_type=branch"
+      "detail": "빌드 버전: v1.0.4 (tag v1.0.4 · publish=true · prerelease=false · ref_type=branch)\n\nversion=1.0.4\ntag=v1.0.4\npublish=true\nprerelease=false\nref_type=branch"
     },
     {
       "name": "C3 prepare 시뮬 9.9.9 → rc 1",
       "pass": true,
-      "detail": "::error::package.json version 불일치 — windows=1.0.3 android=1.0.3 인데 빌드 버전은 9.9.9 입니다. 두 package.json 의 version 을 먼저 9.9.9 로 올리고 커밋하세요."
+      "detail": "::error::package.json version 불일치 — windows=1.0.4 android=1.0.4 인데 빌드 버전은 9.9.9 입니다. 두 package.json 의 version 을 먼저 9.9.9 로 올리고 커밋하세요."
     },
     {
-      "name": "C3 prepare 시뮬 v1.0.3 → rc 1",
+      "name": "C3 prepare 시뮬 v1.0.4 → rc 1",
       "pass": true,
-      "detail": "::error::버전은 x.y.z 형식이어야 합니다: 'v1.0.3'"
+      "detail": "::error::버전은 x.y.z 형식이어야 합니다: 'v1.0.4'"
     },
     {
       "name": "C4 manifest 잡 스텝 전부 성공",
@@ -150,7 +150,7 @@
       "detail": "=== 53 / 53 PASS ==="
     },
     {
-      "name": "C7 필수 산출물 27개 존재",
+      "name": "C7 필수 산출물 29개 존재",
       "pass": true,
       "detail": "누락: "
     },
@@ -170,7 +170,7 @@
       "detail": ""
     },
     {
-      "name": "C7 build.gradle versionName 1.0.3 · versionCode 10003 · signing 블록",
+      "name": "C7 build.gradle versionName 1.0.4 · versionCode 10004 · signing 블록",
       "pass": true,
       "detail": ""
     },
@@ -181,6 +181,36 @@
     },
     {
       "name": "C7 manifest: ChatroomWebActivity · cleartext=false · networkSecurityConfig · allowBackup=false · INTERNET",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C7 v1.0.4 Edge-to-Edge ChatroomWebActivity(투명 바·라이트 아이콘·웹뷰 확장·safe-area 폴백)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C7 v1.0.4 Edge-to-Edge MainActivity(연결 화면)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C7 v1.0.4 styles.xml(투명 statusBar/navigationBar · 라이트 아이콘 · 컷아웃 shortEdges)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C7 v1.0.4 capacitor SystemBars(style LIGHT · insetsHandling css)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C7 v1.0.4 연결 화면 safe-area(--safe-area-inset-top/bottom · viewport-fit=cover)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C7 release-notes/v1.0.4.md 존재",
       "pass": true,
       "detail": ""
     },

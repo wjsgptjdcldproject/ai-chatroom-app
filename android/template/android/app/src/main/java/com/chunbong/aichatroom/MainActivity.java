@@ -2,17 +2,22 @@ package com.chunbong.aichatroom;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.Window;
 import androidx.activity.EdgeToEdge;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 /**
- * 피클과 아이들 Android 진입점 (Capacitor) — v1.0.3
+ * 피클과 아이들 Android 진입점 (Capacitor) — v1.0.4
  *  - 첫 실행: 번들된 서버 연결 화면(web/index.html).
  *  - 저장된 기준 주소가 있으면 ChatroomWebActivity 를 바로 위에 띄운다(뒤로 가면 연결 화면).
  *  - 딥링크 https://chat.trendpicklog.com/?token=… (또는 aichatroom://?token=…) 를 받으면
  *    기준 주소만 저장하고, 토큰 포함 URL 은 1회용 launchUrl 로 넘겨 바로 웹뷰를 연다.
+ *  - v1.0.4 Edge-to-Edge: 상태바·내비게이션 바 투명 + 라이트 배경용 어두운 아이콘.
  */
 public class MainActivity extends BridgeActivity {
 
@@ -20,9 +25,10 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdge.enable(this);   // v1.0.4: super.onCreate 이전에 Edge-to-Edge 활성화
         registerPlugin(ChatroomShellPlugin.class);
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+        applyLightSystemBars();
 
         if (savedInstanceState == null) {
             if (handleDeepLink(getIntent())) return;
@@ -62,6 +68,17 @@ public class MainActivity extends BridgeActivity {
         SharedPreferences sp = getSharedPreferences(ChatroomShellPlugin.PREFS, MODE_PRIVATE);
         sp.edit().putString(ChatroomShellPlugin.KEY_URL, base).apply();   // 기준 주소만 저장
         return openWeb(base, launch);
+    }
+
+    /** v1.0.4 — 상태바·내비게이션 바 투명 + 라이트 배경 위에서 아이콘(시계·배터리·제스처 바)을 어둡게. */
+    private void applyLightSystemBars() {
+        Window w = getWindow();
+        WindowCompat.setDecorFitsSystemWindows(w, false);
+        w.setStatusBarColor(Color.TRANSPARENT);
+        w.setNavigationBarColor(Color.TRANSPARENT);
+        WindowInsetsControllerCompat ctrl = WindowCompat.getInsetsController(w, w.getDecorView());
+        ctrl.setAppearanceLightStatusBars(true);
+        ctrl.setAppearanceLightNavigationBars(true);
     }
 
     private boolean openWeb(String base, String launch) {

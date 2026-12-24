@@ -9,5 +9,12 @@
   "android": {
     "allowMixedContent": true,
     "backgroundColor": "#f4f7f5"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "LIGHT",
+      "insetsHandling": "css",
+      "hidden": false
+    }
   }
 }

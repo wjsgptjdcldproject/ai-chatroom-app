@@ -188,6 +188,8 @@ def main():
         "android/template/android/app/src/main/java/com/chunbong/aichatroom/ChatroomWebActivity.java",
         "android/template/android/app/src/main/java/com/chunbong/aichatroom/ChatroomShellPlugin.java",
         "android/template/android/app/src/main/res/values/strings.xml",
+        "android/template/android/app/src/main/res/values/styles.xml",
+        "android/template/android/app/src/main/res/values/colors.xml",
         "android/android/app/src/main/java/com/chunbong/aichatroom/ChatroomWebActivity.java",
         "android/android/app/src/main/AndroidManifest.xml",
         "scripts/update_release_manifest.py", "scripts/make_release_manifest.py", "scripts/make_icons.py",
@@ -201,7 +203,9 @@ def main():
                 "app/src/main/java/com/chunbong/aichatroom/MainActivity.java",
                 "app/src/main/java/com/chunbong/aichatroom/ChatroomWebActivity.java",
                 "app/src/main/java/com/chunbong/aichatroom/ChatroomShellPlugin.java",
-                "app/src/main/res/values/strings.xml"]:
+                "app/src/main/res/values/strings.xml",
+                "app/src/main/res/values/styles.xml",
+                "app/src/main/res/values/colors.xml"]:
         a = (BUILD / "android/template/android" / rel).read_bytes()
         b = (BUILD / "android/android" / rel).read_bytes()
         if a != b:
@@ -227,6 +231,37 @@ def main():
         'android:name=".ChatroomWebActivity"' in jmx and 'android:usesCleartextTraffic="false"' in jmx
         and 'android:networkSecurityConfig="@xml/network_security_config"' in jmx and 'android:allowBackup="false"' in jmx
         and "android.permission.INTERNET" in jmx and nsc.is_file() and 'cleartextTrafficPermitted="false"' in nsc.read_text(encoding="utf-8"))
+    # v1.0.4 Edge-to-Edge 풀스크린: 액티비티 2개 + 테마 + WebView 확장 + 라이트 배경용 어두운 아이콘
+    cwa = (BUILD / "android/android/app/src/main/java/com/chunbong/aichatroom/ChatroomWebActivity.java").read_text(encoding="utf-8")
+    mja = (BUILD / "android/android/app/src/main/java/com/chunbong/aichatroom/MainActivity.java").read_text(encoding="utf-8")
+    stx = (BUILD / "android/android/app/src/main/res/values/styles.xml").read_text(encoding="utf-8")
+    edge_java = all(k in cwa for k in [
+        "EdgeToEdge.enable(this)", "WindowCompat.setDecorFitsSystemWindows(w, false)",
+        "w.setStatusBarColor(Color.TRANSPARENT)", "w.setNavigationBarColor(Color.TRANSPARENT)",
+        "setAppearanceLightStatusBars(true)", "setAppearanceLightNavigationBars(true)",
+        "webView.setFitsSystemWindows(false)", "v.setPadding(0, 0, 0, 0)",
+        "injectSafeAreaFallback"]) and "v.setPadding(0, bars.top, 0, bars.bottom)" not in cwa
+    rec("C7 v1.0.4 Edge-to-Edge ChatroomWebActivity(투명 바·라이트 아이콘·웹뷰 확장·safe-area 폴백)", edge_java)
+    edge_main = all(k in mja for k in ["EdgeToEdge.enable(this)", "setAppearanceLightStatusBars(true)",
+                                        "setAppearanceLightNavigationBars(true)", "setDecorFitsSystemWindows(w, false)"])
+    rec("C7 v1.0.4 Edge-to-Edge MainActivity(연결 화면)", edge_main)
+    edge_style = all(k in stx for k in [
+        '<item name="android:statusBarColor">@android:color/transparent</item>',
+        '<item name="android:navigationBarColor">@android:color/transparent</item>',
+        '<item name="android:windowLightStatusBar">true</item>',
+        '<item name="android:windowLightNavigationBar">true</item>',
+        '<item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>',
+        '<item name="android:enforceStatusBarContrast">false</item>'])
+    rec("C7 v1.0.4 styles.xml(투명 statusBar/navigationBar · 라이트 아이콘 · 컷아웃 shortEdges)", edge_style)
+    ccfg = json.loads((BUILD / "android/capacitor.config.json").read_text(encoding="utf-8"))
+    sb = (ccfg.get("plugins") or {}).get("SystemBars") or {}
+    rec("C7 v1.0.4 capacitor SystemBars(style LIGHT · insetsHandling css)",
+        sb.get("style") == "LIGHT" and sb.get("insetsHandling") == "css")
+    wconn = (BUILD / "android/web/index.html").read_text(encoding="utf-8")
+    rec("C7 v1.0.4 연결 화면 safe-area(--safe-area-inset-top/bottom · viewport-fit=cover)",
+        "--safe-area-inset-top" in wconn and "--safe-area-inset-bottom" in wconn and "viewport-fit=cover" in wconn)
+    rn = BUILD / "release-notes" / ("v%s.md" % aver)
+    rec("C7 release-notes/v%s.md 존재" % aver, rn.is_file() and "- " in rn.read_text(encoding="utf-8"))
 
     # C8 apply 스크립트 멱등성
     if node:

@@ -265,12 +265,16 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          {
-            echo "- Windows 설치 파일 \`AI-Chatroom-Setup-${VERSION}.exe\` (Electron · NSIS x64)"
-            echo "- Android 설치 파일 \`AI-Chatroom-${VERSION}.apk\` (Capacitor · com.chunbong.aichatroom)"
-            echo "- 앱 이름 「피클과 아이들」로 통일 — Windows · Android 앱 이름·타이틀·메뉴·연결 화면 · 다운로드 사이트"
-            echo "- 강제 업데이트 게이트(version.json) 호환 · SHA256 은 \`SHA256SUMS.txt\` · \`release-manifest.json\` 참고"
-          } > release_notes.md
+          if [ -f "release-notes/v${VERSION}.md" ]; then
+            cp "release-notes/v${VERSION}.md" release_notes.md
+          else
+            {
+              echo "- Windows 설치 파일 \`AI-Chatroom-Setup-${VERSION}.exe\` (Electron · NSIS x64)"
+              echo "- Android 설치 파일 \`AI-Chatroom-${VERSION}.apk\` (Capacitor · com.chunbong.aichatroom)"
+              echo "- 앱 이름 「피클과 아이들」로 통일 — Windows · Android 앱 이름·타이틀·메뉴·연결 화면 · 다운로드 사이트"
+              echo "- 강제 업데이트 게이트(version.json) 호환 · SHA256 은 \`SHA256SUMS.txt\` · \`release-manifest.json\` 참고"
+            } > release_notes.md
+          fi
           python3 scripts/make_release_manifest.py \
             --version "$VERSION" --repo "$REPO" --tag "$TAG" \
             --exe "release-assets/AI-Chatroom-Setup-${VERSION}.exe" \

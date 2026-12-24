@@ -8,7 +8,7 @@
 - 빌드 결과물 이름 규칙(정본):
   - Windows `AI-Chatroom-Setup-<version>.exe` (electron-builder NSIS x64)
   - Android `AI-Chatroom-<version>.apk` (Capacitor · `com.chunbong.aichatroom`)
-  - 현재 버전 `1.0.3`
+  - 현재 버전 `1.0.4`
 
 ---
 

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- v1.0.4: 시스템 바 뒤로 잠깐 보이는 창 배경 — 연결 화면 그라디언트 최상단(#f2fbf5)과 같은 톤 -->
+    <color name="chatroom_window_bg">#F2FBF5</color>
+</resources>

@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -13,6 +14,8 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -26,11 +29,14 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import org.json.JSONObject;
 
@@ -53,6 +59,9 @@ import java.util.regex.Pattern;
  *      차단 ⇔ client < min_supported_version  OR  (force_update && client < latest_version)
  *  · 다운로드 버튼(웹앱 오버레이·네이티브 오버레이 모두)은 허용 https 호스트만 시스템 브라우저로 연다.
  *  · 같은 서버 안의 링크만 웹뷰에서 이동하고, 외부 https 링크는 시스템 브라우저로 넘긴다.
+ *  · v1.0.4 Edge-to-Edge: 상태바·내비게이션 바를 투명하게 하고, 웹뷰를 시스템 바 뒤까지 꽉 채운다.
+ *      (오로라 메쉬 배경이 화면 맨 위·맨 아래까지 — 상단 헤더·하단 독 안전 여백은 웹앱의 env(safe-area-inset-*))
+ *      라이트 배경 위에서 상태바 아이콘(시계·배터리)·제스처 바를 어둡게 표시한다.
  */
 public class ChatroomWebActivity extends AppCompatActivity {
 
@@ -77,6 +86,10 @@ public class ChatroomWebActivity extends AppCompatActivity {
     private boolean blocked = false;
     private boolean checking = false;
     private boolean firstResume = true;
+    // v1.0.4: Edge-to-Edge 안전영역 — 네이티브 인셋 픽셀과 마지막 주입값(중복 JS 주입 방지)
+    private int safeTop = 0;
+    private int safeBottom = 0;
+    private String lastSafeKey = "";
     // v1.0.3: 로딩 워치독·오프라인 자동 재시도
     private Runnable loadTimeout = null;
     private long retryDelayMs = 8000L;
@@ -93,7 +106,9 @@ public class ChatroomWebActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdge.enable(this);   // v1.0.4: super.onCreate 이전에 Edge-to-Edge 활성화(상태바·내비게이션 바 뒤까지)
         super.onCreate(savedInstanceState);
+        applyEdgeToEdge();         // v1.0.4: 투명 시스템 바 + 라이트 배경용 어두운 아이콘
         appVersion = ChatroomShellPlugin.appVersion(this);
         serverUrl = ChatroomShellPlugin.normalizeBase(getIntent() != null ? getIntent().getStringExtra(EXTRA_URL) : null);
         if (serverUrl == null) {
@@ -116,6 +131,26 @@ public class ChatroomWebActivity extends AppCompatActivity {
         checkVersion(true);
     }
 
+    /** v1.0.4 — Edge-to-Edge: 상태바·내비게이션 바를 투명하게 하고 밝은 배경 위에서 아이콘(시계·배터리·제스처 바)을 어둡게. */
+    private void applyEdgeToEdge() {
+        Window w = getWindow();
+        WindowCompat.setDecorFitsSystemWindows(w, false);
+        w.setStatusBarColor(Color.TRANSPARENT);
+        w.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            w.setStatusBarContrastEnforced(false);
+            w.setNavigationBarContrastEnforced(false);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams lp = w.getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            w.setAttributes(lp);
+        }
+        WindowInsetsControllerCompat ctrl = WindowCompat.getInsetsController(w, w.getDecorView());
+        ctrl.setAppearanceLightStatusBars(true);
+        ctrl.setAppearanceLightNavigationBars(true);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -129,6 +164,7 @@ public class ChatroomWebActivity extends AppCompatActivity {
                     "(function(){try{window.dispatchEvent(new Event('focus'));document.dispatchEvent(new Event('visibilitychange'));}catch(e){}})()",
                     null);
             } catch (Exception ignored) {}
+            injectSafeAreaFallback();   // v1.0.4: 회전 등으로 인셋이 바뀌었으면 다시 확인
         }
     }
 
@@ -191,6 +227,7 @@ public class ChatroomWebActivity extends AppCompatActivity {
         webView = new WebView(this);
         webView.setVisibility(View.INVISIBLE);
         webView.setBackgroundColor(Color.parseColor("#F4F7F5"));
+        webView.setFitsSystemWindows(false);   // v1.0.4: 웹뷰가 시스템 바 인셋만큼 안으로 들어가지 않고 그대로 시스템 바 뒤까지 그린다
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -226,6 +263,9 @@ public class ChatroomWebActivity extends AppCompatActivity {
                 cancelLoadTimeout();
                 progress.setVisibility(View.GONE);
                 retryDelayMs = 8000L;
+                // v1.0.4: 새 문서마다 안전영역 폴백(WebView 140 미만 대비) 판정을 다시 한다
+                lastSafeKey = "";
+                injectSafeAreaFallback();
             }
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request != null && request.isForMainFrame()) {
@@ -255,10 +295,56 @@ public class ChatroomWebActivity extends AppCompatActivity {
 
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-            v.setPadding(0, bars.top, 0, bars.bottom);
+            // v1.0.4 Edge-to-Edge: 루트·웹뷰에는 패딩을 주지 않는다 → 오로라 메쉬 배경이 상태바·내비게이션 바 뒤까지 꽉 찬다.
+            //  (상단 헤더·하단 독의 안전 여백은 웹앱의 env(safe-area-inset-*) 이 처리)
+            //  네이티브 오버레이(강제 업데이트·오류)만 시스템 바 인셋만큼 안쪽으로 들인다.
+            v.setPadding(0, 0, 0, 0);
+            safeTop = bars.top;
+            safeBottom = bars.bottom;
+            if (fuOverlay != null) fuOverlay.setPadding(dp(26), dp(26) + bars.top, dp(26), dp(26) + bars.bottom);
+            if (errOverlay != null) errOverlay.setPadding(dp(26), dp(26) + bars.top, dp(26), dp(26) + bars.bottom);
+            if (webLoaded) injectSafeAreaFallback();
             return insets;
         });
         setContentView(root);
+    }
+
+    /**
+     * v1.0.4 — WebView 140 미만(Chromium 이 WebView 에서 env(safe-area-inset-*) 를 0 으로 주던 문제) 대비 폴백.
+     *  네이티브 인셋(CSS px)을 재서 env() 가 0 이면 헤더(.topbar 또는 .main)·독(.dock)에 안전 여백을 주입한다.
+     *  env() 가 정상인 새 WebView 에서는 아무것도 바꾸지 않는다.
+     */
+    private void injectSafeAreaFallback() {
+        if (webView == null || (safeTop <= 0 && safeBottom <= 0)) return;
+        float d = getResources().getDisplayMetrics().density;
+        final int topCss = (int) Math.ceil(safeTop / d);
+        final int botCss = (int) Math.ceil(safeBottom / d);
+        String key = topCss + ":" + botCss;
+        if (key.equals(lastSafeKey)) return;
+        lastSafeKey = key;
+        String js = "(function(){try{"
+                + "var root=document.documentElement;"
+                + "var p=document.createElement('div');"
+                + "p.style.cssText='position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';"
+                + "root.appendChild(p);"
+                + "var et=p.getBoundingClientRect().height;"
+                + "p.style.height='env(safe-area-inset-bottom,0px)';"
+                + "var eb=p.getBoundingClientRect().height;"
+                + "p.remove();"
+                + "var nt=" + topCss + ",nb=" + botCss + ";"
+                + "var needT=(nt>0 && et < nt-0.5), needB=(nb>0 && eb < nb-0.5);"
+                + "var old=document.getElementById('cr-native-safe-area');"
+                + "if(!needT && !needB){ if(old) old.remove(); root.style.removeProperty('--cr-safe-top'); root.style.removeProperty('--cr-safe-bottom'); return; }"
+                + "root.style.setProperty('--cr-safe-top',(needT?nt:0)+'px');"
+                + "root.style.setProperty('--cr-safe-bottom',(needB?nb:0)+'px');"
+                + "var all=''; var ss=document.querySelectorAll('style'); for(var i=0;i<ss.length;i++){ all += ss[i].textContent || ''; }"
+                + "var css='';"
+                + "if(needT){ if(/\\.topbar\\{[^}]*padding-top:env\\(safe-area-inset-top\\)/.test(all)) css+='.topbar{padding-top:var(--cr-safe-top)!important}'; else css+='.main{padding-top:calc(7px + var(--cr-safe-top))!important}'; }"
+                + "if(needB){ css+='.dock{padding-bottom:var(--cr-safe-bottom)!important}'; }"
+                + "if(!old){ old=document.createElement('style'); old.id='cr-native-safe-area'; (document.head||root).appendChild(old); }"
+                + "old.textContent=css;"
+                + "}catch(e){}})()";
+        try { webView.evaluateJavascript(js, null); } catch (Exception ignored) {}
     }
 
     private LinearLayout buildFuOverlay() {
