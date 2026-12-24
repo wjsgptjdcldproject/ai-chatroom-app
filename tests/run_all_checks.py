@@ -330,6 +330,17 @@ def main():
     gate_before_build = ("check_version_gate.py --expect" in wf2) and (wf2.index("check_version_gate.py") < wf2.index("\n  windows:"))
     rec("C9 워크플로 prepare 잡에 check_version_gate 스텝(빌드 잡보다 앞)", gate_before_build)
 
+    # C10 v1.0.6 정식 릴리스 서명 CI (Secrets 4개 확인 · apksigner verify · 인증서 지문 하드게이트)
+    rec("C10 워크플로 서명 Secrets 4개 확인(ANDROID_KEYSTORE_BASE64/PASSWORD/ALIAS/KEY_PASSWORD)",
+        all(("secrets." + n) in wf2 for n in ("ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD",
+                                               "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD")))
+    rec("C10 워크플로 apksigner verify + 인증서 SHA-256 지문 하드게이트",
+        'apksigner" verify --verbose --print-certs' in wf2
+        and "EXPECTED_RELEASE_CERT_SHA256: '4f9368c26bb9d1b4988363ba2db23f379b58d91612e178917d83127e35f07d91'" in wf2
+        and "certificate SHA-256 digest:" in wf2 and "application-debuggable" in wf2)
+    rec("C10 서명 검증은 서명 빌드(has_keystore == 'true')에만 · 버전 게이트 유지",
+        "has_keystore == 'true'" in wf2 and "check_version_gate.py --expect" in wf2)
+
     passed = sum(1 for r in results if r["pass"])
     total = len(results)
     report = {"total": total, "passed": passed, "failed": total - passed, "node": node, "results": results}

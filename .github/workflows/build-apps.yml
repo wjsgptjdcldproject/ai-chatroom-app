@@ -13,7 +13,9 @@ name: Build 피클과 아이들 Apps (.exe + .apk)
 # 사전 조건: 태그/입력 버전 == windows/package.json version == android/package.json version
 # 선택 Secrets(Android release 서명): ANDROID_KEYSTORE_BASE64 · ANDROID_KEYSTORE_PASSWORD
 #                                     ANDROID_KEY_ALIAS · ANDROID_KEY_PASSWORD
-#   ※ 없으면 debug 서명 APK(설치 가능)로 빌드한다.
+#   ※ 4개가 모두 있으면 assembleRelease(정식 릴리스 서명) + apksigner verify + 인증서 지문 하드게이트.
+#   ※ 하나라도 없으면 종전대로 debug 서명 APK(매 빌드 서명이 달라 install -r 불가)로 빌드한다.
+#   ※ v1.0.6부터 전용 키스토어 pickle-kids-release.jks (alias picklekids · RSA 4096) 로 서명한다.
 
 on:
   push:
@@ -146,6 +148,10 @@ jobs:
   android:
     needs: prepare
     runs-on: ubuntu-latest
+    env:
+      # 정식 릴리스 서명 인증서(SHA-256) — pickle-kids-release.jks / alias picklekids.
+      # 서명됐다고 해도 이 지문이 아니면(예: debug 키·다른 키) 빌드를 실패시킨다.
+      EXPECTED_RELEASE_CERT_SHA256: '4f9368c26bb9d1b4988363ba2db23f379b58d91612e178917d83127e35f07d91'
     defaults:
       run:
         working-directory: android
@@ -184,21 +190,38 @@ jobs:
       - name: Sync web assets & Capacitor plugins
         run: npx cap sync android
 
-      - name: Decode release keystore (optional secret)
+      - name: Check release signing secrets (4개 모두 있어야 정식 서명)
         id: keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=""
+          [ -z "${KEYSTORE_B64:-}" ] && missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -z "${KEYSTORE_PW:-}" ] && missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -z "${KEY_ALIAS:-}" ] && missing="$missing ANDROID_KEY_ALIAS"
+          [ -z "${KEY_PW:-}" ] && missing="$missing ANDROID_KEY_PASSWORD"
+          if [ -z "$missing" ]; then
+            echo "has_keystore=true" >> "$GITHUB_OUTPUT"
+            echo "릴리스 서명 Secrets 4개 확인 → assembleRelease(정식 서명) 로 빌드합니다."
+          else
+            echo "has_keystore=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::서명 Secrets 누락:${missing} → assembleDebug(디버그 서명)로 빌드합니다."
+          fi
+
+      - name: Decode release keystore (4개 Secret 모두 있을 때)
+        if: steps.keystore.outputs.has_keystore == 'true'
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
-          if [ -n "${KEYSTORE_B64:-}" ]; then
-            printf '%s' "$KEYSTORE_B64" | base64 -d > android/chatroom-release.jks
-            test -s android/chatroom-release.jks
-            echo "has_keystore=true" >> "$GITHUB_OUTPUT"
-            echo "릴리스 키스토어 있음 → assembleRelease(서명) 로 빌드합니다."
-          else
-            echo "has_keystore=false" >> "$GITHUB_OUTPUT"
-            echo "ANDROID_KEYSTORE_BASE64 secret 없음 → assembleDebug(디버그 서명)로 빌드합니다."
-          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > android/chatroom-release.jks
+          test -s android/chatroom-release.jks
+          chmod 600 android/chatroom-release.jks
+          ls -la android/chatroom-release.jks
 
       - name: Build APK
         env:
@@ -225,6 +248,40 @@ jobs:
           cp "$APK" "../out/AI-Chatroom-${VERSION}.apk"
           ls -la ../out
           sha256sum "../out/AI-Chatroom-${VERSION}.apk"
+
+      - name: Verify release signature (apksigner verify · 인증서 지문 하드게이트)
+        if: steps.keystore.outputs.has_keystore == 'true'
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          APK="out/AI-Chatroom-${VERSION}.apk"
+          EXPECTED_SHA256="$EXPECTED_RELEASE_CERT_SHA256"
+          BT="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)"
+          echo "build-tools: $BT"
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee verify.txt
+          grep -q '^Verifies$' verify.txt
+          # build-tools 버전에 따라 'V2 Signer: certificate SHA-256 digest:' 또는 'Signer #1 certificate SHA-256 digest:' 로 나온다
+          DIGEST="$(grep -E 'certificate SHA-256 digest:' verify.txt | head -n 1 | sed 's/.*digest: *//' | tr 'A-F' 'a-f' | tr -d ' ' || true)"
+          if [ -z "$DIGEST" ]; then
+            echo "::error::서명 인증서 지문을 읽지 못했습니다 (apksigner 출력 형식 확인 필요)"
+            exit 1
+          fi
+          echo "signer-certs-sha256=$DIGEST"
+          if [ "$DIGEST" != "$EXPECTED_SHA256" ]; then
+            echo "::error::서명 인증서 지문 불일치 — expected $EXPECTED_SHA256 got $DIGEST"
+            exit 1
+          fi
+          "$BT/aapt2" dump badging "$APK" > badging.txt
+          head -n 1 badging.txt
+          grep -q "^package: name='com.chunbong.aichatroom'" badging.txt
+          grep -q "versionName='${VERSION}'" badging.txt
+          if grep -q 'application-debuggable' badging.txt; then
+            echo "::error::릴리스 서명 APK 가 debuggable 입니다"
+            exit 1
+          fi
+          echo "서명 인증서 SHA-256 $DIGEST = pickle-kids-release.jks (alias picklekids) 일치 · debug 아님"
+          echo "- Android 서명 검증: `apksigner verify` Verifies · 인증서 SHA-256 `$DIGEST`" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
