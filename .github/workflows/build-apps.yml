@@ -268,8 +268,8 @@ jobs:
           {
             echo "- Windows 설치 파일 \`AI-Chatroom-Setup-${VERSION}.exe\` (Electron · NSIS x64)"
             echo "- Android 설치 파일 \`AI-Chatroom-${VERSION}.apk\` (Capacitor · com.chunbong.aichatroom)"
-            echo "- 공식 춘봉 아바타 · 강제 업데이트 게이트(version.json) 호환"
-            echo "- SHA256 은 \`SHA256SUMS.txt\` · \`release-manifest.json\` 참고"
+            echo "- 새 아이콘 — 화이트 세라믹 말풍선 + 6 AI 궤도 링(Windows · Android · 다운로드 사이트 파비콘)"
+            echo "- 강제 업데이트 게이트(version.json) 호환 · SHA256 은 \`SHA256SUMS.txt\` · \`release-manifest.json\` 참고"
           } > release_notes.md
           python3 scripts/make_release_manifest.py \
             --version "$VERSION" --repo "$REPO" --tag "$TAG" \

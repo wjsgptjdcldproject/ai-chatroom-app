@@ -26,28 +26,41 @@ DS = WORKSPACE / "work" / "ai-chatroom-download-site"
 UPD = BUILD / "scripts" / "update_release_manifest.py"
 MAKE = BUILD / "scripts" / "make_release_manifest.py"
 
-# 테스트용 고정 placeholder 매니페스트 — 실제 public/version.json(릴리스 상태)과 무관하게 자체 완결.
-# (실제 사이트가 released 로 바뀐 뒤에도 테스트가 흔들리지 않도록 임시 사이트에 이 값을 싣다.)
-PLACEHOLDER_MANIFEST = {
-    "schema_version": 1,
-    "app_name": "AI 단톡방",
-    "latest_version": "1.0.0",
-    "min_supported_version": "1.0.0",
-    "force_update": True,
-    "released_at": "2026-12-24",
-    "build_status": "placeholder",
-    "download_urls": {
-        "windows_exe": "#download-windows",
-        "android_apk": "#download-android",
-        "releases_page": "https://github.com/OWNER/REPO/releases/latest",
-    },
-    "release_notes": ["첫 공개 빌드 — AI 단톡방 (Windows · Android)"],
-    "sha256": {"windows_exe": "", "android_apk": ""},
-    "files": {
-        "windows_exe": {"filename": "AI-Chatroom-Setup-1.0.0.exe", "size_bytes": None, "status": "pending_build"},
-        "android_apk": {"filename": "AI-Chatroom-1.0.0.apk", "size_bytes": None, "status": "pending_build"},
-    },
-}
+def _app_version():
+    """실제 force-update-patch/webapp/index.html 의 APP_VERSION (validator 기준 버전)."""
+    html = (DS / "force-update-patch" / "webapp" / "index.html").read_text(encoding="utf-8")
+    m = re.search(r'const APP_VERSION = "([^"]+)";', html)
+    return m.group(1) if m else "1.0.0"
+
+
+VER = _app_version()                                   # 현재 앱 버전 (예: 1.0.1)
+_va = [int(x) for x in VER.split(".")]
+NEXT = "%d.%d.%d" % (_va[0], _va[1], _va[2] + 1)       # 한 칸 위 버전 (불일치 시험용)
+
+
+def placeholder_manifest():
+    """테스트용 고정 placeholder 매니페스트 — 실제 public/version.json(릴리스 상태)과 무관하게 자체 완결."""
+    return {
+        "schema_version": 1,
+        "app_name": "AI 단톡방",
+        "latest_version": VER,
+        "min_supported_version": VER,
+        "force_update": True,
+        "released_at": "2026-12-24",
+        "build_status": "placeholder",
+        "download_urls": {
+            "windows_exe": "#download-windows",
+            "android_apk": "#download-android",
+            "releases_page": "https://github.com/OWNER/REPO/releases/latest",
+        },
+        "release_notes": ["첫 공개 빌드 — AI 단톡방 (Windows · Android)"],
+        "sha256": {"windows_exe": "", "android_apk": ""},
+        "files": {
+            "windows_exe": {"filename": "AI-Chatroom-Setup-%s.exe" % VER, "size_bytes": None, "status": "pending_build"},
+            "android_apk": {"filename": "AI-Chatroom-%s.apk" % VER, "size_bytes": None, "status": "pending_build"},
+        },
+    }
+
 
 results = []
 
@@ -69,9 +82,9 @@ def make_site(root):
     shutil.copy2(DS / "scripts" / "validate_manifest.py", site / "scripts" / "validate_manifest.py")
     # 실제 사이트 파일이 아니라 고정 fixture 를 쓴다(실제 사이트 상태와 무관하게 자체 완결).
     (site / "public" / "version.json").write_text(
-        json.dumps(PLACEHOLDER_MANIFEST, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        json.dumps(placeholder_manifest(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     real_html = (DS / "force-update-patch" / "webapp" / "index.html").read_text(encoding="utf-8")
-    fix_html = re.sub(r'const APP_VERSION = "[^"]+";', 'const APP_VERSION = "1.0.0";', real_html, count=1)
+    fix_html = re.sub(r'const APP_VERSION = "[^"]+";', 'const APP_VERSION = "%s";' % VER, real_html, count=1)
     (site / "force-update-patch" / "webapp" / "index.html").write_text(fix_html, encoding="utf-8")
     return site
 
@@ -100,10 +113,10 @@ def main():
         manifest = site / "public" / "version.json"
         orig_text = manifest.read_text(encoding="utf-8")
         bindir = root / "dist"
-        exe = write_bin(bindir / "AI-Chatroom-Setup-1.0.0.exe", 2048, b"EXE")
-        apk = write_bin(bindir / "AI-Chatroom-1.0.0.apk", 3072, b"APK")
+        exe = write_bin(bindir / ("AI-Chatroom-Setup-%s.exe" % VER), 2048, b"EXE")
+        apk = write_bin(bindir / ("AI-Chatroom-%s.apk" % VER), 3072, b"APK")
         notes = root / "notes.md"
-        notes.write_text("# v1.0.0\n- 첫 공개 빌드 — Windows · Android\n- 강제 업데이트 게이트 포함\n", encoding="utf-8")
+        notes.write_text("# v%s\n- 첫 공개 빌드 — Windows · Android\n- 강제 업데이트 게이트 포함\n" % VER, encoding="utf-8")
 
         # T0 기준선: 원본 placeholder 매니페스트는 validator 통과
         rc, out = run([site / "scripts" / "validate_manifest.py", manifest])
@@ -128,7 +141,7 @@ def main():
         check("T4 거부 후 원본 불변", manifest.read_text(encoding="utf-8") == orig_text)
 
         # T5 없는 파일 → 거부
-        rc, out = run([UPD, "--exe", bindir / "AI-Chatroom-Setup-1.0.0.exe", "--apk", bindir / "nope.apk",
+        rc, out = run([UPD, "--exe", bindir / ("AI-Chatroom-Setup-%s.exe" % VER), "--apk", bindir / "nope.apk",
                        "--repo", "demo/ai-chatroom", "--manifest", manifest])
         check("T5 없는 파일 → 거부", rc != 0 and "없습니다" in out, out.strip()[-160:])
 
@@ -144,9 +157,9 @@ def main():
         check("T2 실제 갱신 rc=0", rc == 0 and "갱신 완료" in out, out.strip()[-260:])
         m = json.loads(manifest.read_text(encoding="utf-8"))
         check("T2 build_status=released", m.get("build_status") == "released", m.get("build_status"))
-        check("T2 latest/min = 1.0.0/1.0.0", m.get("latest_version") == "1.0.0" and m.get("min_supported_version") == "1.0.0")
-        check("T2 windows_exe URL", m["download_urls"]["windows_exe"] == "https://github.com/demo/ai-chatroom/releases/download/v1.0.0/AI-Chatroom-Setup-1.0.0.exe", m["download_urls"]["windows_exe"])
-        check("T2 android_apk URL", m["download_urls"]["android_apk"] == "https://github.com/demo/ai-chatroom/releases/download/v1.0.0/AI-Chatroom-1.0.0.apk", m["download_urls"]["android_apk"])
+        check("T2 latest/min = %s/%s" % (VER, VER), m.get("latest_version") == VER and m.get("min_supported_version") == VER)
+        check("T2 windows_exe URL", m["download_urls"]["windows_exe"] == "https://github.com/demo/ai-chatroom/releases/download/v%s/AI-Chatroom-Setup-%s.exe" % (VER, VER), m["download_urls"]["windows_exe"])
+        check("T2 android_apk URL", m["download_urls"]["android_apk"] == "https://github.com/demo/ai-chatroom/releases/download/v%s/AI-Chatroom-%s.apk" % (VER, VER), m["download_urls"]["android_apk"])
         check("T2 releases_page URL", m["download_urls"]["releases_page"] == "https://github.com/demo/ai-chatroom/releases/latest")
         check("T2 exe sha256 일치", m["sha256"]["windows_exe"] == sha(exe), m["sha256"]["windows_exe"])
         check("T2 apk sha256 일치", m["sha256"]["android_apk"] == sha(apk), m["sha256"]["android_apk"])
@@ -175,10 +188,10 @@ def main():
         site2 = make_site(root / "rollback")
         manifest2 = site2 / "public" / "version.json"
         orig2 = manifest2.read_text(encoding="utf-8")
-        exe2 = write_bin(root / "dist2" / "AI-Chatroom-Setup-1.0.1.exe", 1024, b"E2")
-        apk2 = write_bin(root / "dist2" / "AI-Chatroom-1.0.1.apk", 1024, b"A2")
+        exe2 = write_bin(root / "dist2" / ("AI-Chatroom-Setup-%s.exe" % NEXT), 1024, b"E2")
+        apk2 = write_bin(root / "dist2" / ("AI-Chatroom-%s.apk" % NEXT), 1024, b"A2")
         rc, out = run([UPD, "--exe", exe2, "--apk", apk2, "--repo", "demo/ai-chatroom", "--manifest", manifest2])
-        check("T6 APP_VERSION 불일치(1.0.1) → 검증 실패 rc≠0", rc != 0 and "APP_VERSION" in out, out.strip()[-220:])
+        check("T6 APP_VERSION 불일치(%s) → 검증 실패 rc≠0" % NEXT, rc != 0 and "APP_VERSION" in out, out.strip()[-220:])
         check("T6 실패 시 원본 불변", manifest2.read_text(encoding="utf-8") == orig2)
         check("T6 실패 시 임시파일 없음", not list(manifest2.parent.glob("version.json.tmp*")))
         check("T6 실패 시 백업 없음", not (site2 / "backups").exists())
@@ -186,8 +199,8 @@ def main():
         check("T6 원본 여전히 유효(placeholder)", rc6 == 0)
 
         # T6b 대안: --version 으로 다른 버전 강제해도 파일 이름 규칙·APP_VERSION 에서 걸림
-        exe2b = write_bin(root / "dist2b" / "AI-Chatroom-Setup-1.0.0.exe", 1024, b"E3")
-        apk2b = write_bin(root / "dist2b" / "AI-Chatroom-1.0.0.apk", 1024, b"A3")
+        exe2b = write_bin(root / "dist2b" / ("AI-Chatroom-Setup-%s.exe" % VER), 1024, b"E3")
+        apk2b = write_bin(root / "dist2b" / ("AI-Chatroom-%s.apk" % VER), 1024, b"A3")
         rc, out = run([UPD, "--exe", exe2b, "--apk", apk2b, "--repo", "demo/ai-chatroom",
                        "--manifest", manifest2, "--force-update", "false", "--min-supported", "0.9.0"])
         m2 = json.loads(manifest2.read_text(encoding="utf-8"))
@@ -197,17 +210,17 @@ def main():
 
         # T9 make_release_manifest.py
         out_manifest = root / "release-manifest.json"
-        rc, out = run([MAKE, "--version", "1.0.0", "--repo", "demo/ai-chatroom", "--tag", "v1.0.0",
+        rc, out = run([MAKE, "--version", VER, "--repo", "demo/ai-chatroom", "--tag", "v" + VER,
                        "--exe", exe, "--apk", apk, "--notes-file", notes, "--out", out_manifest])
         check("T9 make_release_manifest rc=0", rc == 0 and out_manifest.is_file(), out.strip()[-160:])
         rm = json.loads(out_manifest.read_text(encoding="utf-8"))
         check("T9 release-manifest 스키마", rm["build_status"] == "released" and rm["sha256"]["windows_exe"] == sha(exe)
-              and rm["download_urls"]["android_apk"].endswith("/v1.0.0/AI-Chatroom-1.0.0.apk") and rm.get("tag") == "v1.0.0")
+              and rm["download_urls"]["android_apk"].endswith("/v%s/AI-Chatroom-%s.apk" % (VER, VER)) and rm.get("tag") == "v" + VER)
         rc9, out9 = run([DS / "scripts" / "validate_manifest.py", out_manifest])
         check("T9 release-manifest 을 사이트 validator 로 검증 통과", rc9 == 0 and "validate_manifest OK" in out9, out9.strip().splitlines()[-1] if out9 else "")
-        rc, out = run([MAKE, "--version", "1.0.0", "--repo", "OWNER/REPO", "--exe", exe, "--apk", apk, "--out", root / "x.json"])
+        rc, out = run([MAKE, "--version", VER, "--repo", "OWNER/REPO", "--exe", exe, "--apk", apk, "--out", root / "x.json"])
         check("T9 placeholder repo → 거부", rc != 0 and "owner/repo" in out, out.strip()[-120:])
-        rc, out = run([MAKE, "--version", "1.0.0", "--repo", "demo/ai-chatroom", "--exe", exe, "--apk", exe, "--out", root / "x.json"])
+        rc, out = run([MAKE, "--version", VER, "--repo", "demo/ai-chatroom", "--exe", exe, "--apk", exe, "--out", root / "x.json"])
         check("T9 apk 이름 규칙 위반 → 거부", rc != 0 and "apk" in out, out.strip()[-120:])
 
         # T10 release-manifest.json → update_release_manifest.py 로 사이트 매니페스트에 그대로 반영 가능

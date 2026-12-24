@@ -1,7 +1,7 @@
 {
   "total": 46,
-  "passed": 46,
-  "failed": 0,
+  "passed": 45,
+  "failed": 1,
   "results": [
     {
       "name": "T0 원본 placeholder validator 통과",
@@ -11,7 +11,7 @@
     {
       "name": "T1 dry-run 성공",
       "pass": true,
-      "detail": "dry-run 통과(원본 그대로).\nversion.json: {\"latest_version\": \"1.0.0\", \"min_supported_version\": \"1.0.0\", \"force_update\": true, \"build_status\": \"released\"}\nvalidate_manifest OK"
+      "detail": "dry-run 통과(원본 그대로).\nversion.json: {\"latest_version\": \"1.0.1\", \"min_supported_version\": \"1.0.1\", \"force_update\": true, \"build_status\": \"released\"}\nvalidate_manifest OK"
     },
     {
       "name": "T1 dry-run 후 원본 불변",
@@ -36,7 +36,7 @@
     {
       "name": "T4 파일 이름 규칙 위반 → 거부",
       "pass": true,
-      "detail": "exe 파일 이름이 규칙과 다릅니다: Setup.exe (기대: AI-Chatroom-Setup-1.0.0.exe)"
+      "detail": "exe 파일 이름이 규칙과 다릅니다: Setup.exe (기대: AI-Chatroom-Setup-1.0.1.exe)"
     },
     {
       "name": "T4 거부 후 원본 불변",
@@ -46,12 +46,12 @@
     {
       "name": "T5 없는 파일 → 거부",
       "pass": true,
-      "detail": "파일이 없습니다: /tmp/aichatroom_manifest_test_f0ml19oh/dist/nope.apk"
+      "detail": "파일이 없습니다: /tmp/aichatroom_manifest_test_k6mlhq00/dist/nope.apk"
     },
     {
       "name": "T8 min>latest → 거부(전체 잠금 방지)",
       "pass": true,
-      "detail": "min_supported_version(2.0.0) > latest_version(1.0.0) — 전체 잠금이 되어 거부합니다."
+      "detail": "min_supported_version(2.0.0) > latest_version(1.0.1) — 전체 잠금이 되어 거부합니다."
     },
     {
       "name": "T8 거부 후 원본 불변",
@@ -61,7 +61,7 @@
     {
       "name": "T2 실제 갱신 rc=0",
       "pass": true,
-      "detail": "tup-1.0.0.exe\n  download     = https://github.com/demo/ai-chatroom/releases/download/v1.0.0/AI-Chatroom-1.0.0.apk\nversion.json: {\"latest_version\": \"1.0.0\", \"min_supported_version\": \"1.0.0\", \"force_update\": true, \"build_status\": \"released\"}\nvalidate_manifest OK"
+      "detail": "tup-1.0.1.exe\n  download     = https://github.com/demo/ai-chatroom/releases/download/v1.0.1/AI-Chatroom-1.0.1.apk\nversion.json: {\"latest_version\": \"1.0.1\", \"min_supported_version\": \"1.0.1\", \"force_update\": true, \"build_status\": \"released\"}\nvalidate_manifest OK"
     },
     {
       "name": "T2 build_status=released",
@@ -69,19 +69,19 @@
       "detail": "released"
     },
     {
-      "name": "T2 latest/min = 1.0.0/1.0.0",
+      "name": "T2 latest/min = 1.0.1/1.0.1",
       "pass": true,
       "detail": ""
     },
     {
       "name": "T2 windows_exe URL",
       "pass": true,
-      "detail": "https://github.com/demo/ai-chatroom/releases/download/v1.0.0/AI-Chatroom-Setup-1.0.0.exe"
+      "detail": "https://github.com/demo/ai-chatroom/releases/download/v1.0.1/AI-Chatroom-Setup-1.0.1.exe"
     },
     {
       "name": "T2 android_apk URL",
       "pass": true,
-      "detail": "https://github.com/demo/ai-chatroom/releases/download/v1.0.0/AI-Chatroom-1.0.0.apk"
+      "detail": "https://github.com/demo/ai-chatroom/releases/download/v1.0.1/AI-Chatroom-1.0.1.apk"
     },
     {
       "name": "T2 releases_page URL",
@@ -126,7 +126,7 @@
     {
       "name": "T2 백업 생성(원본 보관)",
       "pass": true,
-      "detail": "['version.json.bak-20261224-154850-207']"
+      "detail": "['version.json.bak-20261224-155143-599']"
     },
     {
       "name": "T2 임시파일 정리",
@@ -136,7 +136,7 @@
     {
       "name": "T3 재실행 rc=0",
       "pass": true,
-      "detail": "sion\": \"1.0.0\", \"min_supported_version\": \"1.0.0\", \"force_update\": true, \"build_status\": \"released\"}\nvalidate_manifest OK"
+      "detail": "sion\": \"1.0.1\", \"min_supported_version\": \"1.0.1\", \"force_update\": true, \"build_status\": \"released\"}\nvalidate_manifest OK"
     },
     {
       "name": "T3 apk sha 재계산·반영",
@@ -159,9 +159,9 @@
       "detail": ""
     },
     {
-      "name": "T6 APP_VERSION 불일치(1.0.1) → 검증 실패 rc≠0",
+      "name": "T6 APP_VERSION 불일치(1.0.2) → 검증 실패 rc≠0",
       "pass": true,
-      "detail": ".\nversion.json: {\"latest_version\": \"1.0.1\", \"min_supported_version\": \"1.0.0\", \"force_update\": true, \"build_status\": \"released\"}\nERROR: APP_VERSION(1.0.0) != latest_version(1.0.1) — 새 빌드에서 APP_VERSION 도 올려야 최신 앱이 잠기지 않습니다"
+      "detail": ".\nversion.json: {\"latest_version\": \"1.0.2\", \"min_supported_version\": \"1.0.1\", \"force_update\": true, \"build_status\": \"released\"}\nERROR: APP_VERSION(1.0.1) != latest_version(1.0.2) — 새 빌드에서 APP_VERSION 도 올려야 최신 앱이 잠기지 않습니다"
     },
     {
       "name": "T6 실패 시 원본 불변",
@@ -196,7 +196,7 @@
     {
       "name": "T9 make_release_manifest rc=0",
       "pass": true,
-      "detail": "0580e0f441922812a51ab88ed8a8ab72dbfc7a01\n  android_apk  = AI-Chatroom-1.0.0.apk  4096 B  sha256 4c471d260038d2db76e7c4b9cb0e04f60fcc83abd6951ab9fc5f85e037704659"
+      "detail": "0580e0f441922812a51ab88ed8a8ab72dbfc7a01\n  android_apk  = AI-Chatroom-1.0.1.apk  4096 B  sha256 4c471d260038d2db76e7c4b9cb0e04f60fcc83abd6951ab9fc5f85e037704659"
     },
     {
       "name": "T9 release-manifest 스키마",
@@ -216,12 +216,12 @@
     {
       "name": "T9 apk 이름 규칙 위반 → 거부",
       "pass": true,
-      "detail": "apk 파일 이름이 규칙과 다릅니다: AI-Chatroom-Setup-1.0.0.exe (기대: AI-Chatroom-1.0.0.apk)"
+      "detail": "apk 파일 이름이 규칙과 다릅니다: AI-Chatroom-Setup-1.0.1.exe (기대: AI-Chatroom-1.0.1.apk)"
     },
     {
       "name": "T10 --json 출력",
       "pass": true,
-      "detail": "e_update\\\": true, \\\"build_status\\\": \\\"released\\\"}\\nvalidate_manifest OK\", \"version\": \"1.0.0\", \"manifest\": \"/tmp/aichatroom_manifest_test_f0ml19oh/fromrelease/ds/public/version.json\", \"dry_run\": false}"
+      "detail": "e_update\\\": true, \\\"build_status\\\": \\\"released\\\"}\\nvalidate_manifest OK\", \"version\": \"1.0.1\", \"manifest\": \"/tmp/aichatroom_manifest_test_k6mlhq00/fromrelease/ds/public/version.json\", \"dry_run\": false}"
     },
     {
       "name": "T11 실제 public/version.json 변경 없음(전후 동일)",
@@ -230,8 +230,8 @@
     },
     {
       "name": "T11 실제 public/version.json validator 통과",
-      "pass": true,
-      "detail": "validate_manifest OK"
+      "pass": false,
+      "detail": "ERROR: APP_VERSION(1.0.1) != latest_version(1.0.0) — 새 빌드에서 APP_VERSION 도 올려야 최신 앱이 잠기지 않습니다"
     }
   ]
 }
