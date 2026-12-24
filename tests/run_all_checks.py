@@ -104,14 +104,15 @@ def main():
         env["PATH"] = npmbin + os.pathsep + env.get("PATH", "")
 
     if d is not None:
-        # C3 prepare 시뮬레이션
+        # C3 prepare 시뮬레이션 (버전은 windows/package.json 에서 읽어 하드코딩을 피한다)
         sc = [s for s in d["jobs"]["prepare"]["steps"] if s.get("id") == "v"][0]["run"]
+        ver = json.loads((BUILD / "windows" / "package.json").read_text(encoding="utf-8"))["version"]
         cases = [
-            (dict(INPUT_VERSION="", GITHUB_REF_TYPE="tag", GITHUB_REF_NAME="v1.0.0"), 0, "version=1.0.0"),
-            (dict(INPUT_VERSION="1.0.0", GITHUB_REF_TYPE="branch", GITHUB_REF_NAME="main"), 0, "tag=v1.0.0"),
+            (dict(INPUT_VERSION="", GITHUB_REF_TYPE="tag", GITHUB_REF_NAME="v" + ver), 0, "version=" + ver),
+            (dict(INPUT_VERSION=ver, GITHUB_REF_TYPE="branch", GITHUB_REF_NAME="main"), 0, "tag=v" + ver),
             (dict(INPUT_VERSION="", GITHUB_REF_TYPE="branch", GITHUB_REF_NAME="main"), 0, "publish=true"),
-            (dict(INPUT_VERSION="1.1.0", GITHUB_REF_TYPE="branch", GITHUB_REF_NAME="main"), 1, "불일치"),
-            (dict(INPUT_VERSION="v1.0.0", GITHUB_REF_TYPE="branch", GITHUB_REF_NAME="main"), 1, "x.y.z"),
+            (dict(INPUT_VERSION="9.9.9", GITHUB_REF_TYPE="branch", GITHUB_REF_NAME="main"), 1, "불일치"),
+            (dict(INPUT_VERSION="v" + ver, GITHUB_REF_TYPE="branch", GITHUB_REF_NAME="main"), 1, "x.y.z"),
         ]
         for case, exp_rc, must in cases:
             e = env.copy()
@@ -212,8 +213,8 @@ def main():
     sxml = (BUILD / "android/android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
     rec("C7 strings.xml app_name=AI 단톡방", "<string name=\"app_name\">AI 단톡방</string>" in sxml)
     bg = (BUILD / "android/android/app/build.gradle").read_text(encoding="utf-8")
-    rec("C7 build.gradle versionName 1.0.0 · versionCode 10000 · signing 블록",
-        'versionName "1.0.0"' in bg and "versionCode 10000" in bg and "chatroom-signing" in bg and "minifyEnabled false" in bg)
+    rec("C7 build.gradle versionName 1.0.1 · versionCode 10001 · signing 블록",
+        'versionName "1.0.1"' in bg and "versionCode 10001" in bg and "chatroom-signing" in bg and "minifyEnabled false" in bg)
     icxml = (BUILD / "android/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml").read_text(encoding="utf-8")
     rec("C7 어댑티브 아이콘(공식 아이콘 반영 mipmap)", "ic_launcher_foreground" in icxml)
     jmx = (BUILD / "android/android/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")

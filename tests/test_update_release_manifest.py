@@ -13,6 +13,7 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -24,6 +25,29 @@ WORKSPACE = BUILD.parent.parent
 DS = WORKSPACE / "work" / "ai-chatroom-download-site"
 UPD = BUILD / "scripts" / "update_release_manifest.py"
 MAKE = BUILD / "scripts" / "make_release_manifest.py"
+
+# 테스트용 고정 placeholder 매니페스트 — 실제 public/version.json(릴리스 상태)과 무관하게 자체 완결.
+# (실제 사이트가 released 로 바뀐 뒤에도 테스트가 흔들리지 않도록 임시 사이트에 이 값을 싣다.)
+PLACEHOLDER_MANIFEST = {
+    "schema_version": 1,
+    "app_name": "AI 단톡방",
+    "latest_version": "1.0.0",
+    "min_supported_version": "1.0.0",
+    "force_update": True,
+    "released_at": "2026-12-24",
+    "build_status": "placeholder",
+    "download_urls": {
+        "windows_exe": "#download-windows",
+        "android_apk": "#download-android",
+        "releases_page": "https://github.com/OWNER/REPO/releases/latest",
+    },
+    "release_notes": ["첫 공개 빌드 — AI 단톡방 (Windows · Android)"],
+    "sha256": {"windows_exe": "", "android_apk": ""},
+    "files": {
+        "windows_exe": {"filename": "AI-Chatroom-Setup-1.0.0.exe", "size_bytes": None, "status": "pending_build"},
+        "android_apk": {"filename": "AI-Chatroom-1.0.0.apk", "size_bytes": None, "status": "pending_build"},
+    },
+}
 
 results = []
 
@@ -43,8 +67,12 @@ def make_site(root):
     (site / "public").mkdir(parents=True)
     (site / "force-update-patch" / "webapp").mkdir(parents=True)
     shutil.copy2(DS / "scripts" / "validate_manifest.py", site / "scripts" / "validate_manifest.py")
-    shutil.copy2(DS / "force-update-patch" / "webapp" / "index.html", site / "force-update-patch" / "webapp" / "index.html")
-    shutil.copy2(DS / "public" / "version.json", site / "public" / "version.json")
+    # 실제 사이트 파일이 아니라 고정 fixture 를 쓴다(실제 사이트 상태와 무관하게 자체 완결).
+    (site / "public" / "version.json").write_text(
+        json.dumps(PLACEHOLDER_MANIFEST, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    real_html = (DS / "force-update-patch" / "webapp" / "index.html").read_text(encoding="utf-8")
+    fix_html = re.sub(r'const APP_VERSION = "[^"]+";', 'const APP_VERSION = "1.0.0";', real_html, count=1)
+    (site / "force-update-patch" / "webapp" / "index.html").write_text(fix_html, encoding="utf-8")
     return site
 
 
@@ -66,6 +94,7 @@ def write_bin(path, size, seed=b"dummy"):
 
 def main():
     root = pathlib.Path(tempfile.mkdtemp(prefix="aichatroom_manifest_test_"))
+    real_before = (DS / "public" / "version.json").read_bytes()
     try:
         site = make_site(root)
         manifest = site / "public" / "version.json"
@@ -187,9 +216,12 @@ def main():
         rc, out = run([UPD, "--exe", exe, "--apk", apk, "--repo", "demo/ai-chatroom", "--manifest", manifest3, "--json"])
         check("T10 --json 출력", rc == 0 and '"result": "updated"' in out, out.strip()[-200:])
 
-        # 실제 다운로드 사이트 원본은 손대지 않았는지
+        # 실제 다운로드 사이트 원본은 손대지 않았는지(테스트 전후 바이트 동일 + validator 통과)
         real_text = (DS / "public" / "version.json").read_text(encoding="utf-8")
-        check("T11 실제 public/version.json 변경 없음(placeholder 유지)", json.loads(real_text).get("build_status") == "placeholder")
+        check("T11 실제 public/version.json 변경 없음(전후 동일)", (DS / "public" / "version.json").read_bytes() == real_before)
+        rc11, out11 = run([DS / "scripts" / "validate_manifest.py"], env=None)
+        check("T11 실제 public/version.json validator 통과", rc11 == 0 and "validate_manifest OK" in out11, out11.strip().splitlines()[-1] if out11 else "")
+        _ = real_text
     finally:
         shutil.rmtree(root, ignore_errors=True)
 

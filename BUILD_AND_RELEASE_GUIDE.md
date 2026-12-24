@@ -274,7 +274,7 @@ python3 work/ai-chatroom-download-site/scripts/validate_manifest.py work/ai-chat
   → 다운로드 버튼은 허용 https 호스트(github.com · *githubusercontent.com · release-assets.githubusercontent.com)만 시스템 브라우저로.
   → 매니페스트가 없거나 깨졌으면 fail-open(웹앱 자체 게이트가 담당). `min > latest` 같은 잘못된 매니페스트는 무시.
   → 웹앱의 `#forceUpdate` 오버레이도 그대로 동작(이중 방어).
-- 아이콘·스플래시: 공식 춘봉 아바타(`chunbong_still.png`) → `@capacitor/assets` 로 적응형 아이콘(mipmap 전 해상도) + 밝은/어두운 스플래시 생성.
+- 아이콘·스플래시: 확정 아이콘 3번(화이트 세라믹 + 6 AI 궤도 링, `work/ai-chatroom-app-icons/icon-3-orbit-prism.png`) → `@capacitor/assets` 로 적응형 아이콘(mipmap 전 해상도) + 밝은/어두운 스플래시 생성.
   미리보기: `docs/icon-preview.png` · `docs/icon-preview-sheet.png` · `docs/android-launcher-xxxhdpi-preview.png` · `docs/android-splash-preview.png`.
 
 ---

@@ -1,6 +1,6 @@
 {
   "name": "ai-chatroom-android",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "AI 단톡방 — Android 래퍼 (Capacitor · com.chunbong.aichatroom)",
   "author": "춘봉 (Pickle)",

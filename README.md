@@ -23,7 +23,7 @@ ai-chatroom-app-build/                 ← 새 GitHub 저장소에 그대로 pus
 │  ├─ src/preload.js                   ← contextBridge (로컬 페이지에만 셸 API)
 │  ├─ src/setup.html                   ← 첫 실행 서버 주소 입력 창
 │  ├─ src/offline.html                 ← 서버 연결 실패 안내(다시 시도 · 서버 주소 변경)
-│  └─ build/icon.ico · icon.png        ← 공식 춘봉 아바타(chunbong_still.png) 변환 아이콘
+│  └─ build/icon.ico · icon.png        ← 확정 아이콘 3번(화이트 세라믹+6 AI 궤도 링 · work/ai-chatroom-app-icons/icon-3-orbit-prism.png) 변환
 ├─ android/                            ← Android(.apk) Capacitor 프로젝트
 │  ├─ package.json · capacitor.config.json   ← appId com.chunbong.aichatroom · appName AI 단톡방
 │  ├─ web/index.html                   ← 첫 실행 서버 주소 연결 화면(1회 입력·저장)
@@ -34,7 +34,7 @@ ai-chatroom-app-build/                 ← 새 GitHub 저장소에 그대로 pus
 ├─ scripts/
 │  ├─ update_release_manifest.py       ← 실제 .exe/.apk → public/version.json 원자 갱신 + validate_manifest.py 검증
 │  ├─ make_release_manifest.py         ← CI용 release-manifest.json 생성
-│  └─ make_icons.py                    ← 공식 아바타 → .ico · png · 스플래시 재생성
+│  └─ make_icons.py                    ← 확정 아이콘 → .ico · png · 스플래시 재생성(16~48px 대비 보정 프레임 포함)
 ├─ tests/                              ← 자체 검증(45 + 53 + 30여 항목) · report_*.json
 ├─ docs/                               ← 아이콘 미리보기 · 안드로이드 런처/스플래시 미리보기
 ├─ BUILD_AND_RELEASE_GUIDE.md          ← 단계별 가이드
@@ -46,7 +46,7 @@ ai-chatroom-app-build/                 ← 새 GitHub 저장소에 그대로 pus
 | 항목 | 선택 | 사유 |
 |---|---|---|
 | Windows 래퍼 | **Electron 45 + electron-builder 26 (NSIS)** — Tauri 대신 | GitHub `windows-latest` 러너에 Node만 있으면 되고 Rust·MSVC 빌드 체인이 필요 없다. `electron-builder` NSIS는 산출물 이름(`artifactName`)·설치 경로 선택·바로가기를 그대로 제어한다. `session.webRequest.onBeforeSendHeaders`로 모든 http(s) 요청에 `X-Client-Version`을 한 줄로 주입하고, `setWindowOpenHandler`/`will-navigate`로 강제 업데이트 오버레이의 다운로드 링크를 안전하게 가로채기 쉽다. Tauri는 Rust 툴체인·WebView2 로더·커스텀 HTTP 레이어가 필요해 유지보수 부담이 크다. |
-| Android 래퍼 | **Capacitor 9** (앱 ID `com.chunbong.aichatroom`) | Capacitor CLI가 Gradle 프로젝트·wrapper·리소스 파이프라인을 만들어 주고 `@capacitor/assets`로 공식 아이콘·스플래시(적응형 아이콘 포함)를 자동 생성한다. Capacitor 브리지 화면(연결 화면) → 네이티브 `ChatroomWebActivity`(전체 화면 WebView)로 넘겨 원격 서버를 로드하고, 네이티브로 `version.json`을 확인해 강제 업데이트를 웹뷰 진입 전에도 차단한다. |
+| Android 래퍼 | **Capacitor 9** (앱 ID `com.chunbong.aichatroom`) | Capacitor CLI가 Gradle 프로젝트·wrapper·리소스 파이프라인을 만들어 주고 `@capacitor/assets`로 확정 아이콘·스플래시(적응형 아이콘 포함)를 자동 생성한다. Capacitor 브리지 화면(연결 화면) → 네이티브 `ChatroomWebActivity`(전체 화면 WebView)로 넘겨 원격 서버를 로드하고, 네이티브로 `version.json`을 확인해 강제 업데이트를 웹뷰 진입 전에도 차단한다. |
 | 배포 | **GitHub Releases(무료)** + 다운로드 사이트(Cloudflare Pages / GitHub Pages) | 설치 파일은 GitHub Release 자산으로 올리고, 다운로드 사이트 `public/version.json`의 `download_urls`가 그 주소를 가리킨다. Play Store·유료 서명 불필요. |
 
 ## 3. 강제 업데이트 게이트 호환 (v7 웹앱·서버와 같은 규칙)

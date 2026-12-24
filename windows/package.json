@@ -1,7 +1,7 @@
 {
   "name": "ai-chatroom-desktop",
   "productName": "AI 단톡방",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "AI 단톡방 — Windows 데스크톱 래퍼 (Electron · 공식 춘봉 아바타 · 강제 업데이트 게이트 호환)",
   "main": "src/main.js",
   "private": true,
