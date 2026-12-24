@@ -1,0 +1,198 @@
+{
+  "total": 38,
+  "passed": 38,
+  "failed": 0,
+  "node": "/workspace/bin/node24/bin/node",
+  "results": [
+    {
+      "name": "C1 JSON windows/package.json",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C1 JSON android/package.json",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C1 JSON android/capacitor.config.json",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C1 JSON android/android/app/src/main/assets/capacitor.config.json",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C2 YAML 파싱 · 잡 prepare,windows,android,manifest,publish",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C2 모든 run 스텝 bash -n (17개)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C2 트리거(v* 태그 · workflow_dispatch)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C2 워크플로 핵심 단계 포함: electron-builder",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C2 워크플로 핵심 단계 포함: dist:win",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C2 워크플로 핵심 단계 포함: npx cap sync android",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C2 워크플로 핵심 단계 포함: capacitor-assets generate --android",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C2 워크플로 핵심 단계 포함: apply_android_template.mjs",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C2 워크플로 핵심 단계 포함: make_release_manifest.py",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C2 워크플로 핵심 단계 포함: gh release create",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C2 워크플로 핵심 단계 포함: sha256sum",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C2 워크플로 핵심 단계 포함: actions/upload-artifact@v4",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C2 워크플로 핵심 단계 포함: actions/download-artifact@v4",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C3 prepare 시뮬 v1.0.0 → rc 0",
+      "pass": true,
+      "detail": "빌드 버전: v1.0.0 (tag v1.0.0 · publish=true · prerelease=false · ref_type=tag)\n\nversion=1.0.0\ntag=v1.0.0\npublish=true\nprerelease=false\nref_type=tag"
+    },
+    {
+      "name": "C3 prepare 시뮬 1.0.0 → rc 0",
+      "pass": true,
+      "detail": "빌드 버전: v1.0.0 (tag v1.0.0 · publish=true · prerelease=false · ref_type=branch)\n\nversion=1.0.0\ntag=v1.0.0\npublish=true\nprerelease=false\nref_type=branch"
+    },
+    {
+      "name": "C3 prepare 시뮬 main → rc 0",
+      "pass": true,
+      "detail": "빌드 버전: v1.0.0 (tag v1.0.0 · publish=true · prerelease=false · ref_type=branch)\n\nversion=1.0.0\ntag=v1.0.0\npublish=true\nprerelease=false\nref_type=branch"
+    },
+    {
+      "name": "C3 prepare 시뮬 1.1.0 → rc 1",
+      "pass": true,
+      "detail": "::error::package.json version 불일치 — windows=1.0.0 android=1.0.0 인데 빌드 버전은 1.1.0 입니다. 두 package.json 의 version 을 먼저 1.1.0 로 올리고 커밋하세요."
+    },
+    {
+      "name": "C3 prepare 시뮬 v1.0.0 → rc 1",
+      "pass": true,
+      "detail": "::error::버전은 x.y.z 형식이어야 합니다: 'v1.0.0'"
+    },
+    {
+      "name": "C4 manifest 잡 스텝 전부 성공",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C4 release-manifest.json 생성 · released · SHA256 64hex · github URL",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C4 SHA256SUMS.txt (exe · apk 두 줄)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C4 step summary 표기",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C4 release_notes.md",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C5 update/make release manifest 테스트",
+      "pass": true,
+      "detail": "=== 45 / 45 PASS ==="
+    },
+    {
+      "name": "C6 Windows main/preload 테스트(node)",
+      "pass": true,
+      "detail": "=== 53 / 53 PASS ==="
+    },
+    {
+      "name": "C7 필수 산출물 27개 존재",
+      "pass": true,
+      "detail": "누락: "
+    },
+    {
+      "name": "C7 android/template == android/android (적용본 일치)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C7 capacitor appId/appName",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C7 strings.xml app_name=AI 단톡방",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C7 build.gradle versionName 1.0.0 · versionCode 10000 · signing 블록",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C7 어댑티브 아이콘(공식 아이콘 반영 mipmap)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C7 manifest: ChatroomWebActivity · cleartext · INTERNET",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C8 android 템플릿 적용 멱등(2회 실행 동일 · rc 0)",
+      "pass": true,
+      "detail": "[apply-android-template] OK"
+    },
+    {
+      "name": "C9 python 스크립트 py_compile",
+      "pass": true,
+      "detail": ""
+    }
+  ]
+}

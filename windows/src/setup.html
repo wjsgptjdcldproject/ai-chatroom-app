@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' file: data:">
+<title>AI 단톡방 — 서버 주소</title>
+<style>
+  :root{--ink:#12251b;--muted:#5d6f64;--line:rgba(18,37,27,.12);--brand:#18b25a;--brand-d:#0f8f45}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:"Malgun Gothic","Noto Sans KR","Apple SD Gothic Neo",-apple-system,BlinkMacSystemFont,sans-serif;color:var(--ink);
+    background:radial-gradient(900px 520px at 12% -10%,#f2fbf5,#e6f4ec 60%,#dfeee5);display:flex;align-items:center;justify-content:center;padding:22px}
+  .card{width:100%;max-width:470px;background:rgba(255,255,255,.84);border:1px solid rgba(255,255,255,.92);border-radius:26px;padding:26px 24px 20px;
+    box-shadow:0 22px 60px rgba(20,60,35,.14)}
+  .hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+  .hero img{width:92px;height:92px;border-radius:23px;box-shadow:0 10px 26px rgba(24,178,90,.25);background:#fff}
+  h1{margin:4px 0 0;font-size:22px;letter-spacing:-.02em}
+  .sub{margin:0;color:var(--muted);font-size:13.5px;line-height:1.55}
+  label{display:block;margin:20px 0 8px;font-size:13px;font-weight:700;color:#274233}
+  input[type=url]{width:100%;font-size:15.5px;padding:13px 13px;border-radius:15px;border:1px solid var(--line);background:#fff;color:var(--ink);outline:none}
+  input[type=url]:focus{border-color:var(--brand);box-shadow:0 0 0 4px rgba(24,178,90,.15)}
+  .hint{font-size:12.5px;color:var(--muted);line-height:1.6;margin:10px 2px 0}
+  .hint code{background:rgba(18,37,27,.06);padding:1px 6px;border-radius:6px;font-size:12px;font-family:Consolas,"D2Coding",monospace}
+  .row{display:flex;gap:10px;margin-top:16px}
+  button{flex:1;border:0;border-radius:15px;padding:14px 12px;font-size:15.5px;font-weight:800;font-family:inherit;cursor:pointer}
+  .primary{color:#fff;background:linear-gradient(180deg,#22c56a,var(--brand-d));box-shadow:0 10px 22px rgba(24,170,85,.32)}
+  .primary:active{transform:translateY(1px)}
+  .ghost{flex:0 0 96px;color:#274233;background:rgba(18,37,27,.06)}
+  .err{margin-top:11px;min-height:18px;color:#c0352b;font-size:13px;font-weight:600}
+  .foot{margin-top:14px;text-align:center;font-size:12px;color:#7a8b81}
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="hero">
+      <img src="../build/icon.png" alt="춘봉">
+      <h1>AI 단톡방</h1>
+      <p class="sub">단톡방 서버 주소를 입력하면 바로 연결됩니다.<br>한 번 저장하면 다음부터는 자동으로 엽니다.</p>
+    </div>
+    <form id="f" autocomplete="off" novalidate>
+      <label for="url">단톡방 서버 주소</label>
+      <input id="url" name="url" type="url" placeholder="http://127.0.0.1:8787" spellcheck="false" autocapitalize="off">
+      <p class="hint">기본값 <code>http://127.0.0.1:8787</code> — 이 PC에서 단톡방 서버(<code>python3 webapp/server.py</code>)를 켠 경우 그대로 연결하세요.<br>다른 PC·터널의 서버라면 그 주소(<code>http://…</code> 또는 <code>https://…</code>)를 입력합니다.</p>
+      <div class="row">
+        <button class="primary" type="submit">연결</button>
+        <button class="ghost" type="button" id="cancel">취소</button>
+      </div>
+      <div class="err" id="err" role="alert"></div>
+    </form>
+    <div class="foot">춘봉 · Pickle AI 단톡방 <span id="ver"></span></div>
+  </main>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var api = window.chatroomShell;
+  if (!api) { $("err").textContent = "앱 초기화에 실패했습니다."; return; }
+  api.getSetup().then(function(info){
+    if (!info) return;
+    $("url").value = info.serverUrl || info.defaultUrl || "http://127.0.0.1:8787";
+    $("ver").textContent = "v" + info.appVersion;
+    $("url").focus();
+    $("url").select();
+  }).catch(function(){});
+  $("cancel").addEventListener("click", function(){ api.cancelSetup(); });
+  $("f").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    $("err").textContent = "";
+    api.saveServerUrl($("url").value).then(function(res){
+      if (!res || !res.ok) $("err").textContent = (res && res.error) || "저장하지 못했습니다.";
+    }).catch(function(e){ $("err").textContent = "저장하지 못했습니다: " + (e && e.message ? e.message : e); });
+  });
+})();
+</script>
+</body>
+</html>

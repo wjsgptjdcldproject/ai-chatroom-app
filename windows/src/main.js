@@ -1,0 +1,383 @@
+'use strict';
+/**
+ * AI 단톡방 — Windows 데스크톱 래퍼 (Electron 메인 프로세스)
+ *
+ *  · 기동: 저장된 단톡방 서버 주소(settings.json) → 없으면 서버 연결 창(setup.html)
+ *  · 서버 주소 기본값: 환경변수 CHATROOM_URL || http://127.0.0.1:8787
+ *  · 모든 http(s) 요청에 X-Client-Version: <앱 버전> 헤더 자동 주입 (session.webRequest)
+ *  · 강제 업데이트 오버레이는 웹앱(webapp/index.html v7)이 그대로 담당:
+ *      /version.json 조회 → 차단 시 #forceUpdate 오버레이 → 다운로드 링크 클릭
+ *      → 여기서 setWindowOpenHandler / will-navigate 가 가로채 https 허용 호스트만 시스템 브라우저로 연다.
+ *  · 서버 연결 실패(did-fail-load) → 로컬 offline.html (다시 시도 · 서버 주소 변경)
+ */
+const { app, BrowserWindow, ipcMain, Menu, shell, session, dialog } = require('electron');
+const path = require('node:path');
+const fs = require('node:fs');
+
+const APP_VERSION = app.getVersion();
+const DEFAULT_SERVER_URL = process.env.CHATROOM_URL || 'http://127.0.0.1:8787';
+const HEADER_VERSION = 'X-Client-Version';
+const DOWNLOAD_HOSTS = new Set([
+  'github.com',
+  'objects.githubusercontent.com',
+  'release-assets.githubusercontent.com'
+]);
+
+let mainWindow = null;
+let setupWindow = null;
+let currentServerUrl = null; // 메인 창이 지금 보고 있는 단톡방 서버 (같은 서버 판정 기준)
+
+// ------------------------------------------------------------------ settings
+
+function settingsPath() {
+  return path.join(app.getPath('userData'), 'settings.json');
+}
+
+function loadSettings() {
+  try {
+    const raw = fs.readFileSync(settingsPath(), 'utf8');
+    const d = JSON.parse(raw);
+    return d && typeof d === 'object' ? d : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveSettings(s) {
+  try {
+    fs.mkdirSync(path.dirname(settingsPath()), { recursive: true });
+    fs.writeFileSync(settingsPath(), JSON.stringify(s, null, 2), 'utf8');
+  } catch (e) {
+    console.error('[settings] save failed:', e && e.message);
+  }
+}
+
+/** http/https 절대 URL만 허용. 끝 슬래시 제거. 이상하면 null. */
+function normalizeServerUrl(input) {
+  const s = String(input == null ? '' : input).trim();
+  if (!s) return null;
+  let u;
+  try {
+    u = new URL(s);
+  } catch (e) {
+    return null;
+  }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+  if (!u.hostname) return null;
+  let out = u.toString();
+  out = out.replace(/\/+$/, '');
+  return out;
+}
+
+function getServerUrl() {
+  const s = loadSettings();
+  return normalizeServerUrl(s.serverUrl) || normalizeServerUrl(DEFAULT_SERVER_URL) || 'http://127.0.0.1:8787';
+}
+
+// ------------------------------------------------------------------- helpers
+
+function isSameHost(urlA, urlB) {
+  try {
+    return new URL(urlA).hostname.toLowerCase() === new URL(urlB).hostname.toLowerCase();
+  } catch (e) {
+    return false;
+  }
+}
+
+function openExternalIfSafe(url) {
+  let u;
+  try {
+    u = new URL(String(url));
+  } catch (e) {
+    return false;
+  }
+  if (u.protocol !== 'https:') return false;
+  const host = u.hostname.toLowerCase();
+  const allowed = DOWNLOAD_HOSTS.has(host) || host.endsWith('.githubusercontent.com');
+  if (!allowed) return false;
+  shell.openExternal(u.href).catch(() => {});
+  return true;
+}
+
+/** 모든 http(s) 요청에 X-Client-Version 자동 주입 (웹앱 fetch·문서·에셋 전부) */
+function installHeaderInjection() {
+  session.defaultSession.webRequest.onBeforeSendHeaders((details, callback) => {
+    try {
+      if (/^https?:/i.test(details.url)) {
+        details.requestHeaders[HEADER_VERSION] = APP_VERSION;
+      }
+    } catch (e) {
+      // 헤더 주입 실패해도 요청은 계속
+    }
+    callback({ requestHeaders: details.requestHeaders });
+  });
+}
+
+// -------------------------------------------------------------------- windows
+
+function createMainWindow(serverUrl) {
+  currentServerUrl = serverUrl;
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.loadURL(serverUrl);
+    if (!mainWindow.isVisible()) mainWindow.show();
+    return mainWindow;
+  }
+  mainWindow = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 980,
+    minHeight: 640,
+    title: 'AI 단톡방',
+    backgroundColor: '#f4f7f5',
+    icon: path.join(__dirname, '..', 'build', 'icon.ico'),
+    show: false,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false
+    }
+  });
+
+  mainWindow.once('ready-to-show', () => mainWindow.show());
+
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
+
+  const wc = mainWindow.webContents;
+
+  // target="_blank" / window.open
+  wc.setWindowOpenHandler(({ url }) => {
+    if (isSameHost(url, currentServerUrl) && /^https?:/i.test(url)) {
+      mainWindow.loadURL(url);
+    } else {
+      openExternalIfSafe(url);
+    }
+    return { action: 'deny' };
+  });
+
+  // 같은 창에서의 외부 이동 (강제 업데이트 오버레이의 .exe/.apk 링크 포함)
+  wc.on('will-navigate', (event, url) => {
+    if (isSameHost(url, currentServerUrl) && /^https?:/i.test(url)) return; // 같은 서버 안 이동은 허용
+    event.preventDefault();
+    openExternalIfSafe(url);
+  });
+
+  wc.on('will-redirect', (event, url) => {
+    if (isSameHost(url, currentServerUrl) && /^https?:/i.test(url)) return;
+    event.preventDefault();
+    openExternalIfSafe(url);
+  });
+
+  // 서버 연결 실패 → 로컬 안내 페이지
+  wc.on('did-fail-load', (event, errorCode, errorDescription, validatedURL, isMainFrame) => {
+    if (!isMainFrame) return;
+    if (errorCode === -3) return; // ERR_ABORTED (탐색 취소·리다이렉트)
+    if (validatedURL && validatedURL.startsWith('file://')) return;
+    setImmediate(() => {
+      if (!mainWindow || mainWindow.isDestroyed()) return;
+      mainWindow.loadFile(path.join(__dirname, 'offline.html'), {
+        query: {
+          url: validatedURL || serverUrl,
+          code: String(errorCode),
+          desc: String(errorDescription || '')
+        }
+      });
+    });
+  });
+
+  mainWindow.loadURL(serverUrl);
+  return mainWindow;
+}
+
+function openSetupWindow() {
+  if (setupWindow && !setupWindow.isDestroyed()) {
+    setupWindow.focus();
+    return setupWindow;
+  }
+  setupWindow = new BrowserWindow({
+    width: 560,
+    height: 620,
+    resizable: false,
+    maximizable: false,
+    minimizable: true,
+    title: 'AI 단톡방 — 서버 주소',
+    backgroundColor: '#f4f7f5',
+    icon: path.join(__dirname, '..', 'build', 'icon.ico'),
+    parent: mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+  setupWindow.setMenuBarVisibility(false);
+  setupWindow.on('closed', () => {
+    setupWindow = null;
+  });
+  setupWindow.loadFile(path.join(__dirname, 'setup.html'));
+  return setupWindow;
+}
+
+function reloadMain() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const cur = mainWindow.webContents.getURL();
+  if (!cur || cur.startsWith('file://')) {
+    mainWindow.loadURL(getServerUrl());
+  } else {
+    mainWindow.webContents.reload();
+  }
+}
+
+function showAbout() {
+  const detail = [
+    'AI 단톡방 v' + APP_VERSION + ' (Windows · Electron)',
+    '서버: ' + getServerUrl(),
+    '공식 춘봉 아바타 · 강제 업데이트 게이트(version.json) 호환',
+    '',
+    '서버 주소 변경: Ctrl+,'
+  ].join('\n');
+  dialog.showMessageBox(mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined, {
+    type: 'info',
+    title: 'AI 단톡방',
+    message: 'AI 단톡방',
+    detail,
+    buttons: ['확인']
+  });
+}
+
+function buildMenu() {
+  const template = [
+    {
+      label: 'AI 단톡방',
+      submenu: [
+        { label: '서버 주소 변경…', accelerator: 'CmdOrCtrl+,', click: () => openSetupWindow() },
+        { label: '지금 새로고침 (F5)', accelerator: 'F5', click: () => reloadMain() },
+        { label: '새로고침 (Ctrl+R)', accelerator: 'CmdOrCtrl+R', click: () => reloadMain() },
+        { type: 'separator' },
+        { label: '버전 정보', click: () => showAbout() },
+        { type: 'separator' },
+        { role: 'quit', label: '종료' }
+      ]
+    },
+    {
+      label: '보기',
+      submenu: [
+        { label: '전체 화면', role: 'togglefullscreen' },
+        { label: '확대', role: 'zoomIn' },
+        { label: '축소', role: 'zoomOut' },
+        { label: '기본 크기', role: 'resetZoom' }
+      ]
+    }
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+// ----------------------------------------------------------------------- ipc
+
+function isSetupSender(event) {
+  return !!(setupWindow && !setupWindow.isDestroyed() && event.sender === setupWindow.webContents);
+}
+
+function isMainSender(event) {
+  return !!(mainWindow && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents);
+}
+
+function registerIpc() {
+  ipcMain.handle('app:version', () => APP_VERSION);
+
+  ipcMain.handle('setup:get', (event) => {
+    if (!isSetupSender(event)) return null;
+    return {
+      serverUrl: getServerUrl(),
+      defaultUrl: normalizeServerUrl(DEFAULT_SERVER_URL) || 'http://127.0.0.1:8787',
+      appVersion: APP_VERSION
+    };
+  });
+
+  ipcMain.handle('setup:save', (event, input) => {
+    if (!isSetupSender(event)) return { ok: false, error: '허용되지 않은 요청입니다.' };
+    const url = normalizeServerUrl(input);
+    if (!url) return { ok: false, error: 'http:// 또는 https:// 로 시작하는 서버 주소를 입력해 주세요.' };
+    const s = loadSettings();
+    s.serverUrl = url;
+    saveSettings(s);
+    createMainWindow(url); // 먼저 메인 창을 띄운 뒤 연결 창을 닫는다 (창 0개 → 종료 방지)
+    if (setupWindow && !setupWindow.isDestroyed()) setupWindow.close();
+    return { ok: true, url };
+  });
+
+  ipcMain.on('setup:cancel', (event) => {
+    if (!isSetupSender(event)) return;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      setupWindow.close();
+    } else {
+      app.quit();
+    }
+  });
+
+  ipcMain.on('app:showSetup', (event) => {
+    if (!isMainSender(event)) return;
+    openSetupWindow();
+  });
+
+  ipcMain.on('app:reconnect', (event) => {
+    if (!isMainSender(event)) return;
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.loadURL(getServerUrl());
+  });
+
+  ipcMain.on('shell:openExternal', (event, url) => {
+    if (!isMainSender(event) && !isSetupSender(event)) return;
+    openExternalIfSafe(url);
+  });
+}
+
+// ----------------------------------------------------------------- bootstrap
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    const w = mainWindow && !mainWindow.isDestroyed() ? mainWindow : setupWindow;
+    if (w && !w.isDestroyed()) {
+      if (w.isMinimized()) w.restore();
+      w.show();
+      w.focus();
+    }
+  });
+
+  app.whenReady().then(() => {
+    try {
+      app.setAppUserModelId('com.chunbong.aichatroom');
+    } catch (e) {}
+    installHeaderInjection();
+    registerIpc();
+    buildMenu();
+
+    const saved = normalizeServerUrl(loadSettings().serverUrl);
+    if (saved) {
+      createMainWindow(saved);
+    } else {
+      openSetupWindow();
+    }
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        const s = normalizeServerUrl(loadSettings().serverUrl);
+        if (s) createMainWindow(s);
+        else openSetupWindow();
+      }
+    });
+  });
+
+  app.on('window-all-closed', () => {
+    app.quit();
+  });
+}

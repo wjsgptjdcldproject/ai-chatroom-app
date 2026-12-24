@@ -1,0 +1,59 @@
+{
+  "name": "ai-chatroom-desktop",
+  "productName": "AI 단톡방",
+  "version": "1.0.0",
+  "description": "AI 단톡방 — Windows 데스크톱 래퍼 (Electron · 공식 춘봉 아바타 · 강제 업데이트 게이트 호환)",
+  "main": "src/main.js",
+  "private": true,
+  "author": "춘봉 (Pickle)",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check src/main.js && node --check src/preload.js",
+    "dist:win": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.chunbong.aichatroom",
+    "productName": "AI 단톡방",
+    "copyright": "Copyright © 2026 춘봉 (Pickle)",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "build/icon.png",
+      "build/icon.ico"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "AI-Chatroom-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "AI 단톡방",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "AI-Chatroom-Setup-${version}.${ext}"
+    }
+  }
+}

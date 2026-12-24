@@ -1,0 +1,272 @@
+{
+  "total": 53,
+  "passed": 53,
+  "failed": 0,
+  "results": [
+    {
+      "name": "W1 최초 기동: 설정 없음 → 서버 주소 창(setup.html)",
+      "pass": true,
+      "detail": "setup.html"
+    },
+    {
+      "name": "W1 메뉴 등록됨",
+      "pass": true,
+      "detail": "AI 단톡방/보기"
+    },
+    {
+      "name": "W2 setup:get → 기본 서버·버전",
+      "pass": true,
+      "detail": "{\"serverUrl\":\"http://127.0.0.1:8787\",\"defaultUrl\":\"http://127.0.0.1:8787\",\"appVersion\":\"1.0.0\"}"
+    },
+    {
+      "name": "W2 setup:get 다른 sender 거부",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W3 잘못된 서버 주소 전부 거부",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W3 거부 시 설정 파일 미생성",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W3 거부 시 메인 창 미생성",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W4 setup:save 성공·정규화(끝 슬래시 제거)",
+      "pass": true,
+      "detail": "{\"ok\":true,\"url\":\"http://10.1.2.3:8787\"}"
+    },
+    {
+      "name": "W4 메인 창 생성 + loadURL",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W4 설정 창 닫힘",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W4 settings.json 저장",
+      "pass": true,
+      "detail": "{\"serverUrl\":\"http://10.1.2.3:8787\"}"
+    },
+    {
+      "name": "W4 다른 sender 의 setup:save 거부",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W4 메인 창 webPreferences 격리",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W4 메인 창 preload 경로",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W5 http 요청에 X-Client-Version=1.0.0",
+      "pass": true,
+      "detail": "{\"X-Client-Version\":\"1.0.0\"}"
+    },
+    {
+      "name": "W5 https 요청 헤더 덮어쓰기 + 다른 헤더 보존",
+      "pass": true,
+      "detail": "{\"X-Client-Version\":\"1.0.0\",\"X-Other\":\"a\"}"
+    },
+    {
+      "name": "W5 file:// 요청에는 미주입",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W6 같은 서버 내부 이동 허용",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W6 다운로드(github release) → 차단 + 시스템 브라우저",
+      "pass": true,
+      "detail": "https://github.com/demo/ai-chatroom/releases/download/v1.0.0/AI-Chatroom-Setup-1.0.0.exe"
+    },
+    {
+      "name": "W6 외부 http 링크 → 차단(브라우저 안 엶)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W6 허용 호스트 아닌 https → 차단(브라우저 안 엶)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W6 javascript: → 차단",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W6 release-assets.githubusercontent.com 허용",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W7 target=_blank github → deny + 외부 열기",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W7 objects.githubusercontent.com 허용",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W7 같은 서버 target=_blank → 앱 안에서 열기",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W7 외부 비허용 호스트 → deny·안 엶",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W8 메인프레임 연결 실패 → offline.html(query 포함)",
+      "pass": true,
+      "detail": "{\"url\":\"http://10.1.2.3:8787\",\"code\":\"-106\",\"desc\":\"ERR_INTERNET_DISCONNECTED\"}"
+    },
+    {
+      "name": "W8 서브프레임·ABORTED 무시",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W9 app:reconnect → 현재 서버로 다시 loadURL",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W9 다른 sender reconnect 무시",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W10 app:showSetup → 새 setup 창",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W10 https·경로 정규화 저장",
+      "pass": true,
+      "detail": "https://chat.example.com/prefix"
+    },
+    {
+      "name": "W10 같은 호스트 다른 경로 이동 허용(will-navigate)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W10 서버 변경 후 옛 주소 이동 차단",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W11 메뉴 항목 존재(주소 변경·새로고침·버전)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W11 연결 실패 화면에서 새로고침 → 서버로 이동",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W11 서버 화면에서 새로고침 → reload()",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W11 버전 정보 다이얼로그(버전·서버 표기)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W11 메뉴 서버 주소 변경 → setup 창",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W11 취소 → setup 창만 닫힘(메인 있음 · 앱 종료 안 함)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W16 shell:openExternal 허용 호스트만",
+      "pass": true,
+      "detail": "[\"https://github.com/demo/ai-chatroom/releases/latest\"]"
+    },
+    {
+      "name": "W13 second-instance → 메인 창 focus",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W17 메인 창 닫힌 뒤 reconnect 무시(예외 없음)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "P1 preload(file://) → chatroomShell 전체 API",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "P2 preload openExternal 허용 호스트(https)만",
+      "pass": true,
+      "detail": "[[\"send\",\"shell:openExternal\",[\"https://github.com/demo/x/releases/latest\"]]]"
+    },
+    {
+      "name": "P3 preload IPC 채널 연결",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "P4 preload(원격 페이지) → 최소 API만(local:false, setup/reconnect 없음)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "H1 setup.html 내용",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "H1 offline.html 내용",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "H2 icon.ico 존재(멀티프레임)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "H3 electron-builder NSIS 산출물 이름 규칙",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "H4 산출물 이름 실제 규칙(version 1.0.0 → AI-Chatroom-Setup-1.0.0.exe)",
+      "pass": true,
+      "detail": ""
+    }
+  ]
+}

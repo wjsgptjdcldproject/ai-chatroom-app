@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' file: data:">
+<title>AI 단톡방 — 연결할 수 없습니다</title>
+<style>
+  :root{--ink:#12251b;--muted:#5d6f64;--brand:#18b25a;--brand-d:#0f8f45}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:"Malgun Gothic","Noto Sans KR","Apple SD Gothic Neo",-apple-system,BlinkMacSystemFont,sans-serif;color:var(--ink);
+    background:radial-gradient(1000px 600px at 12% -10%,#f2fbf5,#e6f4ec 60%,#dfeee5);display:flex;align-items:center;justify-content:center;padding:24px}
+  .card{width:100%;max-width:540px;background:rgba(255,255,255,.86);border:1px solid rgba(255,255,255,.92);border-radius:28px;padding:30px 26px 22px;
+    box-shadow:0 22px 60px rgba(20,60,35,.14);text-align:center}
+  .card img{width:84px;height:84px;border-radius:21px;box-shadow:0 10px 26px rgba(24,178,90,.22);background:#fff}
+  h1{margin:14px 0 6px;font-size:23px;letter-spacing:-.02em}
+  .lead{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
+  .url{display:inline-block;margin-top:14px;padding:9px 13px;border-radius:12px;background:rgba(18,37,27,.06);font-size:13.5px;font-family:Consolas,"D2Coding",monospace;word-break:break-all}
+  .code{margin-top:8px;font-size:12px;color:#7a8b81;font-family:Consolas,"D2Coding",monospace}
+  .tips{margin:16px 0 0;text-align:left;font-size:13px;color:#274233;line-height:1.7;background:rgba(24,178,90,.07);border-radius:14px;padding:12px 14px}
+  .tips code{background:rgba(18,37,27,.07);padding:1px 6px;border-radius:6px;font-size:12px;font-family:Consolas,"D2Coding",monospace}
+  .row{display:flex;gap:10px;margin-top:18px}
+  button{flex:1;border:0;border-radius:15px;padding:14px 12px;font-size:15.5px;font-weight:800;font-family:inherit;cursor:pointer}
+  .primary{color:#fff;background:linear-gradient(180deg,#22c56a,var(--brand-d));box-shadow:0 10px 22px rgba(24,170,85,.32)}
+  .ghost{color:#274233;background:rgba(18,37,27,.06)}
+</style>
+</head>
+<body>
+  <main class="card">
+    <img src="../build/icon.png" alt="춘봉">
+    <h1>서버에 연결할 수 없습니다</h1>
+    <p class="lead">AI 단톡방 서버가 켜져 있는지 확인해 주세요.</p>
+    <div class="url" id="u"></div>
+    <div class="code" id="c"></div>
+    <div class="tips">
+      ① 서버 실행 확인 — VM·PC에서 <code>cd ~/ai-chatroom &amp;&amp; python3 webapp/server.py</code><br>
+      ② 이 PC에서 켠 서버라면 주소가 <code>http://127.0.0.1:8787</code> 인지 확인<br>
+      ③ 주소가 바뀌었으면 아래 <b>서버 주소 변경</b>으로 새 주소를 저장
+    </div>
+    <div class="row">
+      <button class="primary" type="button" id="retry">다시 시도</button>
+      <button class="ghost" type="button" id="setup">서버 주소 변경</button>
+    </div>
+  </main>
+<script>
+(function(){
+  var q = new URLSearchParams(window.location.search);
+  var url = q.get("url") || "";
+  var code = q.get("code") || "";
+  var desc = q.get("desc") || "";
+  document.getElementById("u").textContent = url;
+  document.getElementById("c").textContent = (code || desc) ? ("오류 " + code + (desc ? " · " + desc : "")) : "";
+  var api = window.chatroomShell;
+  if (!api) return;
+  document.getElementById("retry").addEventListener("click", function(){ api.reconnect(); });
+  document.getElementById("setup").addEventListener("click", function(){ api.showSetup(); });
+})();
+</script>
+</body>
+</html>

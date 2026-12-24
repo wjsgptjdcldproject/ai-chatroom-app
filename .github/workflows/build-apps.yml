@@ -1,0 +1,357 @@
+name: Build AI Chatroom Apps (.exe + .apk)
+
+# ─ AI 단톡방 무료 빌드·배포 파이프라인 ───────────────────────────────────────────
+#  · windows-latest : Electron(electron-builder NSIS x64) → AI-Chatroom-Setup-<version>.exe
+#  · ubuntu-latest  : Capacitor 9 + Gradle → AI-Chatroom-<version>.apk
+#  · 릴리스 자산 + SHA256SUMS.txt + release-manifest.json → GitHub Releases (무료)
+#
+# 트리거
+#   1) 태그 push        git tag v1.0.0 && git push origin v1.0.0
+#   2) 수동 실행        Actions → 이 워크플로 → Run workflow
+#      (version 비워 두면 windows/package.json 의 version 사용)
+#
+# 사전 조건: 태그/입력 버전 == windows/package.json version == android/package.json version
+# 선택 Secrets(Android release 서명): ANDROID_KEYSTORE_BASE64 · ANDROID_KEYSTORE_PASSWORD
+#                                     ANDROID_KEY_ALIAS · ANDROID_KEY_PASSWORD
+#   ※ 없으면 debug 서명 APK(설치 가능)로 빌드한다.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '버전 x.y.z (비우면 windows/package.json version)'
+        required: false
+        default: ''
+      publish_release:
+        description: 'GitHub Release 생성·업로드 (true/false)'
+        required: false
+        default: 'true'
+      prerelease:
+        description: 'pre-release 로 표시 (true/false)'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apps-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ────────────────────────────────────────────────────────── prepare
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      publish: ${{ steps.v.outputs.publish }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+      ref_type: ${{ steps.v.outputs.ref_type }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Resolve version, tag and flags
+        id: v
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          INPUT_PUBLISH: ${{ github.event.inputs.publish_release }}
+          INPUT_PRERELEASE: ${{ github.event.inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          REF_TYPE="${GITHUB_REF_TYPE:-branch}"
+          if [ -n "${INPUT_VERSION:-}" ]; then
+            VER="$INPUT_VERSION"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            VER="${GITHUB_REF_NAME#v}"
+          else
+            VER="$(node -p "require('./windows/package.json').version")"
+          fi
+          if ! [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::버전은 x.y.z 형식이어야 합니다: '$VER'"
+            exit 1
+          fi
+          WVER="$(node -p "require('./windows/package.json').version")"
+          AVER="$(node -p "require('./android/package.json').version")"
+          if [ "$WVER" != "$VER" ] || [ "$AVER" != "$VER" ]; then
+            echo "::error::package.json version 불일치 — windows=$WVER android=$AVER 인데 빌드 버전은 $VER 입니다. 두 package.json 의 version 을 먼저 $VER 로 올리고 커밋하세요."
+            exit 1
+          fi
+          PUBLISH="${INPUT_PUBLISH:-true}"
+          PRE="${INPUT_PRERELEASE:-false}"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VER" >> "$GITHUB_OUTPUT"
+          echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRE" >> "$GITHUB_OUTPUT"
+          echo "ref_type=$REF_TYPE" >> "$GITHUB_OUTPUT"
+          echo "빌드 버전: v$VER (tag v$VER · publish=$PUBLISH · prerelease=$PRE · ref_type=$REF_TYPE)"
+
+  # ────────────────────────────────────────────────────────── windows (.exe)
+  windows:
+    needs: prepare
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Syntax check (main · preload)
+        run: npm run check
+
+      - name: Build Windows installer (electron-builder NSIS x64)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist:win
+
+      - name: Verify .exe artifact
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          ls -la dist
+          EXE="dist/AI-Chatroom-Setup-${VERSION}.exe"
+          test -f "$EXE"
+          sha256sum "$EXE" | tee exe.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: windows/dist/AI-Chatroom-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  # ────────────────────────────────────────────────────────── android (.apk)
+  android:
+    needs: prepare
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Ensure Capacitor android platform exists
+        run: |
+          set -euo pipefail
+          if [ ! -d android/app ]; then npx cap add android; fi
+
+      - name: Apply AI 단톡방 android template (manifest · java · versionName · signing)
+        run: node scripts/apply_android_template.mjs
+
+      - name: Generate official Chunbong icon & splash (@capacitor/assets)
+        run: npx capacitor-assets generate --android
+
+      - name: Sync web assets & Capacitor plugins
+        run: npx cap sync android
+
+      - name: Decode release keystore (optional secret)
+        id: keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -n "${KEYSTORE_B64:-}" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > android/chatroom-release.jks
+            test -s android/chatroom-release.jks
+            echo "has_keystore=true" >> "$GITHUB_OUTPUT"
+            echo "릴리스 키스토어 있음 → assembleRelease(서명) 로 빌드합니다."
+          else
+            echo "has_keystore=false" >> "$GITHUB_OUTPUT"
+            echo "ANDROID_KEYSTORE_BASE64 secret 없음 → assembleDebug(디버그 서명)로 빌드합니다."
+          fi
+
+      - name: Build APK
+        env:
+          HAS_KEYSTORE: ${{ steps.keystore.outputs.has_keystore }}
+          CHATROOM_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          CHATROOM_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          CHATROOM_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd android
+          chmod +x gradlew
+          if [ "$HAS_KEYSTORE" = "true" ]; then
+            export CHATROOM_KEYSTORE_FILE="$PWD/chatroom-release.jks"
+            ./gradlew --no-daemon assembleRelease
+            APK="app/build/outputs/apk/release/app-release.apk"
+            if [ ! -f "$APK" ]; then APK="app/build/outputs/apk/release/app-release-unsigned.apk"; fi
+          else
+            ./gradlew --no-daemon assembleDebug
+            APK="app/build/outputs/apk/debug/app-debug.apk"
+          fi
+          test -f "$APK"
+          mkdir -p ../out
+          cp "$APK" "../out/AI-Chatroom-${VERSION}.apk"
+          ls -la ../out
+          sha256sum "../out/AI-Chatroom-${VERSION}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: android/out/AI-Chatroom-*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  # ────────────────────────────────────────────────────────── manifest
+  manifest:
+    needs: [prepare, windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-exe
+          path: release-assets
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: release-assets
+
+      - name: Collect assets + SHA256SUMS.txt
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd release-assets
+          ls -la
+          EXE="AI-Chatroom-Setup-${VERSION}.exe"
+          APK="AI-Chatroom-${VERSION}.apk"
+          test -f "$EXE"
+          test -f "$APK"
+          sha256sum "$EXE" "$APK" | tee SHA256SUMS.txt
+
+      - name: Generate release-manifest.json
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          {
+            echo "- Windows 설치 파일 \`AI-Chatroom-Setup-${VERSION}.exe\` (Electron · NSIS x64)"
+            echo "- Android 설치 파일 \`AI-Chatroom-${VERSION}.apk\` (Capacitor · com.chunbong.aichatroom)"
+            echo "- 공식 춘봉 아바타 · 강제 업데이트 게이트(version.json) 호환"
+            echo "- SHA256 은 \`SHA256SUMS.txt\` · \`release-manifest.json\` 참고"
+          } > release_notes.md
+          python3 scripts/make_release_manifest.py \
+            --version "$VERSION" --repo "$REPO" --tag "$TAG" \
+            --exe "release-assets/AI-Chatroom-Setup-${VERSION}.exe" \
+            --apk "release-assets/AI-Chatroom-${VERSION}.apk" \
+            --notes-file release_notes.md \
+            --out release-assets/release-manifest.json
+          python3 - <<'PY'
+          import json, re
+          m = json.load(open('release-assets/release-manifest.json', encoding='utf-8'))
+          assert m['build_status'] == 'released'
+          for k in ('windows_exe', 'android_apk'):
+              assert re.fullmatch(r'[0-9a-f]{64}', m['sha256'][k]), k
+              assert m['download_urls'][k].startswith('https://github.com/'), k
+          print('release-manifest.json 검증 OK:', m['latest_version'], m['tag'])
+          PY
+          cat release-assets/release-manifest.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle
+          path: |
+            release-assets
+            release_notes.md
+          retention-days: 14
+
+      - name: Step summary
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          REPO: ${{ github.repository }}
+          PUBLISH: ${{ needs.prepare.outputs.publish }}
+        run: |
+          {
+            echo "## AI 단톡방 v${VERSION} 빌드 완료"
+            echo ""
+            echo "| 파일 | SHA256 |"
+            echo "|---|---|"
+            python3 - <<'PY'
+          import json
+          m = json.load(open('release-assets/release-manifest.json', encoding='utf-8'))
+          for k, label in (('windows_exe', 'AI-Chatroom-Setup-%s.exe' % m['latest_version']), ('android_apk', 'AI-Chatroom-%s.apk' % m['latest_version'])):
+              print('| %s | `%s` |' % (label, m['sha256'][k]))
+          PY
+            echo ""
+            echo "- 릴리스: https://github.com/${REPO}/releases/tag/${TAG} (publish=${PUBLISH})"
+            echo "- 다음 단계(로컬): \`python3 scripts/update_release_manifest.py --exe … --apk … --repo ${REPO}\` → public/version.json 갱신 → 다운로드 사이트 재배포"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ────────────────────────────────────────────────────────── publish
+  publish:
+    needs: [prepare, manifest]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-bundle
+          path: .
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+          REF_TYPE: ${{ needs.prepare.outputs.ref_type }}
+        run: |
+          set -euo pipefail
+          ls -la release-assets
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "릴리스 $TAG 이미 있음 → 자산 덮어쓰기 업로드"
+            gh release upload "$TAG" release-assets/* --repo "$REPO" --clobber
+          else
+            PRE_FLAG=""
+            if [ "$PRERELEASE" = "true" ]; then PRE_FLAG="--prerelease"; fi
+            TARGET_ARGS=""
+            if [ "$REF_TYPE" != "tag" ]; then TARGET_ARGS="--target ${GITHUB_SHA}"; fi
+            # shellcheck disable=SC2086
+            gh release create "$TAG" release-assets/* --repo "$REPO" \
+              --title "AI 단톡방 $TAG" --notes-file release_notes.md $PRE_FLAG $TARGET_ARGS
+          fi
+          echo "릴리스 URL: https://github.com/${REPO}/releases/tag/${TAG}"
+          gh release view "$TAG" --repo "$REPO" --json url,assets --jq '.url, (.assets[] | "  - " + .name + "  " + (.size|tostring) + " B")'

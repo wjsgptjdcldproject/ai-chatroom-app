@@ -1,0 +1,24 @@
+{
+  "name": "ai-chatroom-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI 단톡방 — Android 래퍼 (Capacitor · com.chunbong.aichatroom)",
+  "author": "춘봉 (Pickle)",
+  "license": "UNLICENSED",
+  "scripts": {
+    "cap:add": "cap add android",
+    "cap:sync": "cap sync android",
+    "apply:template": "node scripts/apply_android_template.mjs",
+    "assets": "capacitor-assets generate --android",
+    "build:debug": "cd android && ./gradlew assembleDebug",
+    "build:release": "cd android && ./gradlew assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.1"
+  }
+}

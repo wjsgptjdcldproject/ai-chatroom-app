@@ -1,0 +1,13 @@
+{
+  "appId": "com.chunbong.aichatroom",
+  "appName": "AI 단톡방",
+  "webDir": "web",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#f4f7f5"
+  }
+}

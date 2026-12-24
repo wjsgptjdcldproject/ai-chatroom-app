@@ -1,0 +1,27 @@
+# dependencies (CI에서 npm install 로 새로 받음)
+node_modules/
+
+# 빌드 산출물
+windows/dist/
+windows/out/
+android/out/
+out/
+android/android/.gradle/
+android/android/build/
+android/android/app/build/
+android/android/local.properties
+
+# 비밀값 · 키스토어 (절대 커밋 금지)
+*.jks
+*.keystore
+keystore.b64
+android/android/chatroom-release.jks
+
+# 로그 · 임시
+*.log
+.DS_Store
+.nodefix.cjs
+
+# python
+__pycache__/
+*.pyc

@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""AI 단톡방 앱 빌드 파이프라인 — 전체 자체 검증 러너.
+
+  python3 tests/run_all_checks.py
+
+검사
+  C1  JSON 문법 (windows/package.json · android/package.json · capacitor.config.json · 아이콘 manifest 등)
+  C2  워크플로 YAML 파싱 · 잡/스텝 구조 · 모든 run 스텝 `bash -n`
+  C3  prepare 잡 스크립트 시뮬레이션 (태그 push · 수동 입력 · 버전 불일치 · 잘못된 버전)
+  C4  manifest 잡 스텝 시뮬레이션 (더미 exe/apk → SHA256SUMS · release-manifest.json · 요약)
+  C5  scripts/update_release_manifest.py · make_release_manifest.py 테스트 (45개)
+  C6  windows/src/main.js · preload.js 동작 테스트 (node · 가짜 electron 모듈 · 53개)
+  C7  산출물 존재 (icon.ico · android assets · web/index.html · java 3종 · 템플릿 사본)
+  C8  Android 템플릿 적용 스크립트 멱등성 (node)
+결과: tests/report_all_checks.json
+"""
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+
+import yaml
+
+HERE = pathlib.Path(__file__).resolve().parent
+BUILD = HERE.parent
+WORKSPACE = BUILD.parent.parent
+
+results = []
+
+
+def rec(name, ok, detail=""):
+    results.append({"name": name, "pass": bool(ok), "detail": str(detail)[:500]})
+    print(("PASS " if ok else "FAIL ") + name + (("  — " + str(detail)[:170]) if detail else ")"))
+
+
+def find_node():
+    for c in (shutil.which("node"), "/workspace/bin/node24/bin/node", "/workspace/bin/node22/bin/node"):
+        if c and os.path.isfile(c):
+            return c
+    return None
+
+
+def find_npm_bin():
+    n = find_node()
+    if n:
+        d = os.path.dirname(n)
+        if os.path.isfile(os.path.join(d, "npm")):
+            return d
+    return None
+
+
+def main():
+    # C1 JSON
+    for rel in ["windows/package.json", "android/package.json", "android/capacitor.config.json",
+                "android/android/app/src/main/assets/capacitor.config.json"]:
+        try:
+            json.loads((BUILD / rel).read_text(encoding="utf-8"))
+            rec("C1 JSON " + rel, True)
+        except Exception as e:
+            rec("C1 JSON " + rel, False, e)
+
+    # C2 YAML + bash -n
+    wf = BUILD / ".github" / "workflows" / "build-apps.yml"
+    try:
+        d = yaml.safe_load(wf.read_text(encoding="utf-8"))
+        jobs = d["jobs"]
+        rec("C2 YAML 파싱 · 잡 " + ",".join(jobs.keys()),
+            set(jobs) == {"prepare", "windows", "android", "manifest", "publish"})
+        nrun = 0
+        bad = []
+        for jn, j in jobs.items():
+            for i, s in enumerate(j["steps"]):
+                if "run" in s:
+                    nrun += 1
+                    f = tempfile.NamedTemporaryFile("w", suffix=".sh", delete=False)
+                    f.write(s["run"])
+                    f.close()
+                    r = subprocess.run(["bash", "-n", f.name], capture_output=True, text=True)
+                    os.unlink(f.name)
+                    if r.returncode != 0:
+                        bad.append("%s#%d %s" % (jn, i, r.stderr.strip()[:120]))
+        rec("C2 모든 run 스텝 bash -n (%d개)" % nrun, not bad, "; ".join(bad))
+        # 트리거
+        on = d.get("on", d.get(True))
+        rec("C2 트리거(v* 태그 · workflow_dispatch)", "push" in on and "workflow_dispatch" in on)
+        # 필수 스텝 키워드
+        wtxt = wf.read_text(encoding="utf-8")
+        for kw in ["electron-builder", "dist:win", "npx cap sync android", "capacitor-assets generate --android",
+                   "apply_android_template.mjs", "make_release_manifest.py", "gh release create",
+                   "sha256sum", "actions/upload-artifact@v4", "actions/download-artifact@v4"]:
+            rec("C2 워크플로 핵심 단계 포함: " + kw, kw in wtxt)
+    except Exception as e:
+        rec("C2 YAML 파싱", False, e)
+        d = None
+
+    node = find_node()
+    npmbin = find_npm_bin()
+    env = os.environ.copy()
+    if npmbin:
+        env["PATH"] = npmbin + os.pathsep + env.get("PATH", "")
+
+    if d is not None:
+        # C3 prepare 시뮬레이션
+        sc = [s for s in d["jobs"]["prepare"]["steps"] if s.get("id") == "v"][0]["run"]
+        cases = [
+            (dict(INPUT_VERSION="", GITHUB_REF_TYPE="tag", GITHUB_REF_NAME="v1.0.0"), 0, "version=1.0.0"),
+            (dict(INPUT_VERSION="1.0.0", GITHUB_REF_TYPE="branch", GITHUB_REF_NAME="main"), 0, "tag=v1.0.0"),
+            (dict(INPUT_VERSION="", GITHUB_REF_TYPE="branch", GITHUB_REF_NAME="main"), 0, "publish=true"),
+            (dict(INPUT_VERSION="1.1.0", GITHUB_REF_TYPE="branch", GITHUB_REF_NAME="main"), 1, "불일치"),
+            (dict(INPUT_VERSION="v1.0.0", GITHUB_REF_TYPE="branch", GITHUB_REF_NAME="main"), 1, "x.y.z"),
+        ]
+        for case, exp_rc, must in cases:
+            e = env.copy()
+            e.update(case)
+            e["INPUT_PUBLISH"] = ""
+            e["INPUT_PRERELEASE"] = ""
+            of = tempfile.NamedTemporaryFile("w", delete=False)
+            of.close()
+            e["GITHUB_OUTPUT"] = of.name
+            r = subprocess.run(["bash", "-c", sc], capture_output=True, text=True, env=e, cwd=str(BUILD))
+            out = (r.stdout or "") + (r.stderr or "") + "\n" + pathlib.Path(of.name).read_text(encoding="utf-8")
+            ok = r.returncode == exp_rc and must in out
+            rec("C3 prepare 시뮬 %s → rc %d" % (case.get("INPUT_VERSION") or case["GITHUB_REF_NAME"], exp_rc), ok, out.strip()[:160])
+            os.unlink(of.name)
+
+        # C4 manifest 잡 시뮬레이션
+        root = pathlib.Path(tempfile.mkdtemp())
+        try:
+            shutil.copytree(BUILD / "scripts", root / "scripts")
+            (root / "release-assets").mkdir()
+            (root / "release-assets" / "AI-Chatroom-Setup-1.0.0.exe").write_bytes(b"MZ" + b"0" * 5000)
+            (root / "release-assets" / "AI-Chatroom-1.0.0.apk").write_bytes(b"PK" + b"1" * 7000)
+            summary = root / "summary.md"
+            summary.write_text("")
+            e = env.copy()
+            e.update(VERSION="1.0.0", TAG="v1.0.0", REPO="demo/ai-chatroom", PUBLISH="true",
+                     GITHUB_STEP_SUMMARY=str(summary))
+            allok = True
+            for s in d["jobs"]["manifest"]["steps"]:
+                if "run" in s:
+                    r = subprocess.run(["bash", "-c", s["run"]], capture_output=True, text=True, env=e, cwd=str(root))
+                    if r.returncode != 0:
+                        allok = False
+                        rec("C4 manifest 스텝 " + str(s.get("name")), False, r.stderr[-200:])
+            rec("C4 manifest 잡 스텝 전부 성공", allok)
+            mp = root / "release-assets" / "release-manifest.json"
+            okm = mp.is_file()
+            m = json.loads(mp.read_text(encoding="utf-8")) if okm else {}
+            rec("C4 release-manifest.json 생성 · released · SHA256 64hex · github URL",
+                okm and m.get("build_status") == "released" and len(m.get("sha256", {}).get("windows_exe", "")) == 64
+                and m["download_urls"]["windows_exe"] == "https://github.com/demo/ai-chatroom/releases/download/v1.0.0/AI-Chatroom-Setup-1.0.0.exe")
+            sums = (root / "release-assets" / "SHA256SUMS.txt").read_text(encoding="utf-8") if (root / "release-assets" / "SHA256SUMS.txt").is_file() else ""
+            rec("C4 SHA256SUMS.txt (exe · apk 두 줄)", len([x for x in sums.splitlines() if x.strip()]) == 2)
+            stxt = summary.read_text(encoding="utf-8")
+            rec("C4 step summary 표기", "AI 단톡방 v1.0.0 빌드 완료" in stxt and m.get("sha256", {}).get("android_apk", "x") in stxt)
+            notes_ok = (root / "release_notes.md").is_file() and "AI-Chatroom-Setup-1.0.0.exe" in (root / "release_notes.md").read_text(encoding="utf-8")
+            rec("C4 release_notes.md", notes_ok)
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+    # C5 update_release_manifest 테스트
+    r = subprocess.run([sys.executable, str(HERE / "test_update_release_manifest.py")], capture_output=True, text=True)
+    last = [l for l in (r.stdout or "").splitlines() if "PASS ===" in l]
+    rec("C5 update/make release manifest 테스트", r.returncode == 0, last[-1] if last else (r.stdout or r.stderr)[-200:])
+
+    # C6 windows node 테스트
+    if node:
+        r = subprocess.run([node, str(HERE / "test_windows_main.cjs")], capture_output=True, text=True, env=env)
+        last = [l for l in (r.stdout or "").splitlines() if "PASS ===" in l]
+        rec("C6 Windows main/preload 테스트(node)", r.returncode == 0, last[-1] if last else (r.stdout or r.stderr)[-200:])
+    else:
+        rec("C6 Windows main/preload 테스트(node)", False, "node 없음")
+
+    # C7 산출물 존재
+    must = [
+        "windows/src/main.js", "windows/src/preload.js", "windows/src/setup.html", "windows/src/offline.html",
+        "windows/build/icon.ico", "windows/build/icon.png",
+        "android/web/index.html", "android/web/icon.png", "android/capacitor.config.json",
+        "android/assets/icon-only.png", "android/assets/icon-foreground.png", "android/assets/icon-background.png",
+        "android/assets/splash.png", "android/assets/splash-dark.png",
+        "android/template/android/app/src/main/AndroidManifest.xml",
+        "android/template/android/app/src/main/java/com/chunbong/aichatroom/MainActivity.java",
+        "android/template/android/app/src/main/java/com/chunbong/aichatroom/ChatroomWebActivity.java",
+        "android/template/android/app/src/main/java/com/chunbong/aichatroom/ChatroomShellPlugin.java",
+        "android/template/android/app/src/main/res/values/strings.xml",
+        "android/android/app/src/main/java/com/chunbong/aichatroom/ChatroomWebActivity.java",
+        "android/android/app/src/main/AndroidManifest.xml",
+        "scripts/update_release_manifest.py", "scripts/make_release_manifest.py", "scripts/make_icons.py",
+        ".github/workflows/build-apps.yml", "BUILD_AND_RELEASE_GUIDE.md", "README.md",
+    ]
+    missing = [m for m in must if not (BUILD / m).is_file()]
+    rec("C7 필수 산출물 %d개 존재" % len(must), not missing, "누락: " + ", ".join(missing))
+    # 템플릿 ↔ 적용본 동일성
+    same = True
+    for rel in ["app/src/main/AndroidManifest.xml",
+                "app/src/main/java/com/chunbong/aichatroom/MainActivity.java",
+                "app/src/main/java/com/chunbong/aichatroom/ChatroomWebActivity.java",
+                "app/src/main/java/com/chunbong/aichatroom/ChatroomShellPlugin.java",
+                "app/src/main/res/values/strings.xml"]:
+        a = (BUILD / "android/template/android" / rel).read_bytes()
+        b = (BUILD / "android/android" / rel).read_bytes()
+        if a != b:
+            same = False
+    rec("C7 android/template == android/android (적용본 일치)", same)
+    # 앱 ID · 이름 · 산출물 이름
+    meta = json.loads((BUILD / "android/capacitor.config.json").read_text(encoding="utf-8"))
+    rec("C7 capacitor appId/appName", meta["appId"] == "com.chunbong.aichatroom" and meta["appName"] == "AI 단톡방")
+    sxml = (BUILD / "android/android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
+    rec("C7 strings.xml app_name=AI 단톡방", "<string name=\"app_name\">AI 단톡방</string>" in sxml)
+    bg = (BUILD / "android/android/app/build.gradle").read_text(encoding="utf-8")
+    rec("C7 build.gradle versionName 1.0.0 · versionCode 10000 · signing 블록",
+        'versionName "1.0.0"' in bg and "versionCode 10000" in bg and "chatroom-signing" in bg and "minifyEnabled false" in bg)
+    icxml = (BUILD / "android/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml").read_text(encoding="utf-8")
+    rec("C7 어댑티브 아이콘(공식 아이콘 반영 mipmap)", "ic_launcher_foreground" in icxml)
+    jmx = (BUILD / "android/android/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+    rec("C7 manifest: ChatroomWebActivity · cleartext · INTERNET",
+        'android:name=".ChatroomWebActivity"' in jmx and 'android:usesCleartextTraffic="true"' in jmx and "android.permission.INTERNET" in jmx)
+
+    # C8 apply 스크립트 멱등성
+    if node:
+        r1 = subprocess.run([node, str(BUILD / "android/scripts/apply_android_template.mjs")], capture_output=True, text=True, env=env, cwd=str(BUILD / "android"))
+        g1 = (BUILD / "android/android/app/build.gradle").read_text(encoding="utf-8")
+        r2 = subprocess.run([node, str(BUILD / "android/scripts/apply_android_template.mjs")], capture_output=True, text=True, env=env, cwd=str(BUILD / "android"))
+        g2 = (BUILD / "android/android/app/build.gradle").read_text(encoding="utf-8")
+        rec("C8 android 템플릿 적용 멱등(2회 실행 동일 · rc 0)", r1.returncode == 0 and r2.returncode == 0 and g1 == g2 and g2.count(">>> chatroom-signing") == 1,
+            (r2.stdout or r2.stderr).strip().splitlines()[0] if (r2.stdout or r2.stderr).strip() else "")
+    # py_compile
+    pc = subprocess.run([sys.executable, "-m", "py_compile",
+                         str(BUILD / "scripts/update_release_manifest.py"),
+                         str(BUILD / "scripts/make_release_manifest.py"),
+                         str(BUILD / "scripts/make_icons.py")], capture_output=True, text=True)
+    rec("C9 python 스크립트 py_compile", pc.returncode == 0, pc.stderr[-200:])
+
+    passed = sum(1 for r in results if r["pass"])
+    total = len(results)
+    report = {"total": total, "passed": passed, "failed": total - passed, "node": node, "results": results}
+    (HERE / "report_all_checks.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print("\n=== %d / %d PASS ===" % (passed, total))
+    sys.exit(0 if passed == total else 1)
+
+
+if __name__ == "__main__":
+    main()
