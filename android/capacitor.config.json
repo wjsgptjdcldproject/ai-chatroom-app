@@ -1,6 +1,6 @@
 {
   "appId": "com.chunbong.aichatroom",
-  "appName": "AI 단톡방",
+  "appName": "피클과 아이들",
   "webDir": "web",
   "server": {
     "androidScheme": "http",

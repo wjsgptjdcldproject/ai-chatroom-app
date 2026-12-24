@@ -11,7 +11,7 @@
     {
       "name": "W1 메뉴 등록됨",
       "pass": true,
-      "detail": "AI 단톡방/보기"
+      "detail": "피클과 아이들/보기"
     },
     {
       "name": "W2 setup:get → 기본 서버·버전",
@@ -264,7 +264,7 @@
       "detail": ""
     },
     {
-      "name": "H4 산출물 이름 실제 규칙(version 1.0.1 → AI-Chatroom-Setup-1.0.1.exe)",
+      "name": "H4 산출물 이름 실제 규칙(version 1.0.2 → AI-Chatroom-Setup-1.0.2.exe)",
       "pass": true,
       "detail": ""
     }

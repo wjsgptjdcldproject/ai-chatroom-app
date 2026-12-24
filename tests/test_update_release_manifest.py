@@ -42,7 +42,7 @@ def placeholder_manifest():
     """테스트용 고정 placeholder 매니페스트 — 실제 public/version.json(릴리스 상태)과 무관하게 자체 완결."""
     return {
         "schema_version": 1,
-        "app_name": "AI 단톡방",
+        "app_name": "피클과 아이들",
         "latest_version": VER,
         "min_supported_version": VER,
         "force_update": True,
@@ -53,7 +53,7 @@ def placeholder_manifest():
             "android_apk": "#download-android",
             "releases_page": "https://github.com/OWNER/REPO/releases/latest",
         },
-        "release_notes": ["첫 공개 빌드 — AI 단톡방 (Windows · Android)"],
+        "release_notes": ["첫 공개 빌드 — 피클과 아이들 (Windows · Android)"],
         "sha256": {"windows_exe": "", "android_apk": ""},
         "files": {
             "windows_exe": {"filename": "AI-Chatroom-Setup-%s.exe" % VER, "size_bytes": None, "status": "pending_build"},

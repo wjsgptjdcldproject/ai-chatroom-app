@@ -1,6 +1,6 @@
-name: Build AI Chatroom Apps (.exe + .apk)
+name: Build 피클과 아이들 Apps (.exe + .apk)
 
-# ─ AI 단톡방 무료 빌드·배포 파이프라인 ───────────────────────────────────────────
+# ─ 피클과 아이들 무료 빌드·배포 파이프라인 ───────────────────────────────────────────
 #  · windows-latest : Electron(electron-builder NSIS x64) → AI-Chatroom-Setup-<version>.exe
 #  · ubuntu-latest  : Capacitor 9 + Gradle → AI-Chatroom-<version>.apk
 #  · 릴리스 자산 + SHA256SUMS.txt + release-manifest.json → GitHub Releases (무료)
@@ -170,7 +170,7 @@ jobs:
           set -euo pipefail
           if [ ! -d android/app ]; then npx cap add android; fi
 
-      - name: Apply AI 단톡방 android template (manifest · java · versionName · signing)
+      - name: Apply 피클과 아이들 android template (manifest · java · versionName · signing)
         run: node scripts/apply_android_template.mjs
 
       - name: Generate official Chunbong icon & splash (@capacitor/assets)
@@ -268,7 +268,7 @@ jobs:
           {
             echo "- Windows 설치 파일 \`AI-Chatroom-Setup-${VERSION}.exe\` (Electron · NSIS x64)"
             echo "- Android 설치 파일 \`AI-Chatroom-${VERSION}.apk\` (Capacitor · com.chunbong.aichatroom)"
-            echo "- 새 아이콘 — 화이트 세라믹 말풍선 + 6 AI 궤도 링(Windows · Android · 다운로드 사이트 파비콘)"
+            echo "- 앱 이름 「피클과 아이들」로 통일 — Windows · Android 앱 이름·타이틀·메뉴·연결 화면 · 다운로드 사이트"
             echo "- 강제 업데이트 게이트(version.json) 호환 · SHA256 은 \`SHA256SUMS.txt\` · \`release-manifest.json\` 참고"
           } > release_notes.md
           python3 scripts/make_release_manifest.py \
@@ -304,7 +304,7 @@ jobs:
           PUBLISH: ${{ needs.prepare.outputs.publish }}
         run: |
           {
-            echo "## AI 단톡방 v${VERSION} 빌드 완료"
+            echo "## 피클과 아이들 v${VERSION} 빌드 완료"
             echo ""
             echo "| 파일 | SHA256 |"
             echo "|---|---|"
@@ -351,7 +351,7 @@ jobs:
             if [ "$REF_TYPE" != "tag" ]; then TARGET_ARGS="--target ${GITHUB_SHA}"; fi
             # shellcheck disable=SC2086
             gh release create "$TAG" release-assets/* --repo "$REPO" \
-              --title "AI 단톡방 $TAG" --notes-file release_notes.md $PRE_FLAG $TARGET_ARGS
+              --title "피클과 아이들 $TAG" --notes-file release_notes.md $PRE_FLAG $TARGET_ARGS
           fi
           echo "릴리스 URL: https://github.com/${REPO}/releases/tag/${TAG}"
           gh release view "$TAG" --repo "$REPO" --json url,assets --jq '.url, (.assets[] | "  - " + .name + "  " + (.size|tostring) + " B")'

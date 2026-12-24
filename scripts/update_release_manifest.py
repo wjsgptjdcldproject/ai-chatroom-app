@@ -177,7 +177,7 @@ def main():
     released_at = args.released_at.strip() or datetime.datetime.now(KST).strftime("%Y-%m-%d")
     notes = parse_notes(args.notes_file) if args.notes_file else list(orig.get("release_notes") or [])
     if not notes:
-        notes = ["AI 단톡방 v%s (Windows · Android)" % version]
+        notes = ["피클과 아이들 v%s (Windows · Android)" % version]
 
     exe_sha, apk_sha = sha256_of(exe), sha256_of(apk)
     exe_size, apk_size = exe.stat().st_size, apk.stat().st_size
@@ -185,7 +185,7 @@ def main():
 
     new = {
         "schema_version": int(orig.get("schema_version", 1)),
-        "app_name": orig.get("app_name", "AI 단톡방"),
+        "app_name": orig.get("app_name", "피클과 아이들"),
         "latest_version": version,
         "min_supported_version": min_v,
         "force_update": force,

@@ -89,11 +89,11 @@ def main():
     base = "https://github.com/%s/releases/download/%s" % (repo, tag)
     released_at = args.released_at.strip() or datetime.datetime.now(
         datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d")
-    notes = parse_notes(args.notes_file) or ["AI 단톡방 v%s (Windows · Android)" % version]
+    notes = parse_notes(args.notes_file) or ["피클과 아이들 v%s (Windows · Android)" % version]
 
     manifest = {
         "schema_version": 1,
-        "app_name": "AI 단톡방",
+        "app_name": "피클과 아이들",
         "latest_version": version,
         "min_supported_version": min_v,
         "force_update": force,

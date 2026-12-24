@@ -311,7 +311,7 @@ function flush() { return new Promise((r) => setImmediate(r)); }
   check('H2 icon.ico 존재(멀티프레임)', ico.size > 10000);
   const pkg = JSON.parse(fs.readFileSync(path.join(BUILD, 'windows', 'package.json'), 'utf8'));
   check('H3 electron-builder NSIS 산출물 이름 규칙', pkg.build.win.artifactName === 'AI-Chatroom-Setup-${version}.${ext}' && pkg.build.nsis.artifactName === 'AI-Chatroom-Setup-${version}.${ext}'
-    && pkg.build.appId === 'com.chunbong.aichatroom' && pkg.build.win.icon === 'build/icon.ico' && pkg.build.productName === 'AI 단톡방');
+    && pkg.build.appId === 'com.chunbong.aichatroom' && pkg.build.win.icon === 'build/icon.ico' && pkg.build.productName === '피클과 아이들');
   check('H4 산출물 이름 실제 규칙(version ' + pkg.version + ' → AI-Chatroom-Setup-' + pkg.version + '.exe)', pkg.build.win.artifactName.replace('${version}', pkg.version).replace('${ext}', 'exe') === 'AI-Chatroom-Setup-' + pkg.version + '.exe');
 
   fs.rmSync(state.userData, { recursive: true, force: true });

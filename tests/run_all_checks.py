@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""AI 단톡방 앱 빌드 파이프라인 — 전체 자체 검증 러너.
+"""피클과 아이들 앱 빌드 파이프라인 — 전체 자체 검증 러너.
 
   python3 tests/run_all_checks.py
 
@@ -157,7 +157,7 @@ def main():
             sums = (root / "release-assets" / "SHA256SUMS.txt").read_text(encoding="utf-8") if (root / "release-assets" / "SHA256SUMS.txt").is_file() else ""
             rec("C4 SHA256SUMS.txt (exe · apk 두 줄)", len([x for x in sums.splitlines() if x.strip()]) == 2)
             stxt = summary.read_text(encoding="utf-8")
-            rec("C4 step summary 표기", "AI 단톡방 v1.0.0 빌드 완료" in stxt and m.get("sha256", {}).get("android_apk", "x") in stxt)
+            rec("C4 step summary 표기", "피클과 아이들 v1.0.0 빌드 완료" in stxt and m.get("sha256", {}).get("android_apk", "x") in stxt)
             notes_ok = (root / "release_notes.md").is_file() and "AI-Chatroom-Setup-1.0.0.exe" in (root / "release_notes.md").read_text(encoding="utf-8")
             rec("C4 release_notes.md", notes_ok)
         finally:
@@ -209,12 +209,12 @@ def main():
     rec("C7 android/template == android/android (적용본 일치)", same)
     # 앱 ID · 이름 · 산출물 이름
     meta = json.loads((BUILD / "android/capacitor.config.json").read_text(encoding="utf-8"))
-    rec("C7 capacitor appId/appName", meta["appId"] == "com.chunbong.aichatroom" and meta["appName"] == "AI 단톡방")
+    rec("C7 capacitor appId/appName", meta["appId"] == "com.chunbong.aichatroom" and meta["appName"] == "피클과 아이들")
     sxml = (BUILD / "android/android/app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
-    rec("C7 strings.xml app_name=AI 단톡방", "<string name=\"app_name\">AI 단톡방</string>" in sxml)
+    rec("C7 strings.xml app_name=피클과 아이들", "<string name=\"app_name\">피클과 아이들</string>" in sxml)
     bg = (BUILD / "android/android/app/build.gradle").read_text(encoding="utf-8")
-    rec("C7 build.gradle versionName 1.0.1 · versionCode 10001 · signing 블록",
-        'versionName "1.0.1"' in bg and "versionCode 10001" in bg and "chatroom-signing" in bg and "minifyEnabled false" in bg)
+    rec("C7 build.gradle versionName 1.0.2 · versionCode 10002 · signing 블록",
+        'versionName "1.0.2"' in bg and "versionCode 10002" in bg and "chatroom-signing" in bg and "minifyEnabled false" in bg)
     icxml = (BUILD / "android/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml").read_text(encoding="utf-8")
     rec("C7 어댑티브 아이콘(공식 아이콘 반영 mipmap)", "ic_launcher_foreground" in icxml)
     jmx = (BUILD / "android/android/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")

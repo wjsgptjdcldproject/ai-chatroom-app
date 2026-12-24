@@ -1,6 +1,6 @@
-# 📦 AI 단톡방 — 무료 `.exe` / `.apk` 빌드·배포 파이프라인
+# 📦 피클과 아이들 — 무료 `.exe` / `.apk` 빌드·배포 파이프라인
 
-> **AI 단톡방 v7**(그록 7명 공식 아바타 + 강제 업데이트 게이트 포함)을
+> **피클과 아이들 v7**(그록 7명 공식 아바타 + 강제 업데이트 게이트 포함)을
 > **Windows(`.exe`)** · **Android(`.apk`)** 설치 파일로 **무료** 빌드·배포하기 위한 완전한 패키지.
 > Play Store $25 · 유료 도메인 · 유료 플랜 없이 **GitHub Actions + GitHub Releases** 만으로 돈다.
 
@@ -8,7 +8,7 @@
 - 빌드 결과물 이름 규칙(정본):
   - Windows `AI-Chatroom-Setup-<version>.exe` (electron-builder NSIS x64)
   - Android `AI-Chatroom-<version>.apk` (Capacitor · `com.chunbong.aichatroom`)
-  - 현재 버전 `1.0.0`
+  - 현재 버전 `1.0.2`
 
 ---
 
@@ -25,7 +25,7 @@ ai-chatroom-app-build/                 ← 새 GitHub 저장소에 그대로 pus
 │  ├─ src/offline.html                 ← 서버 연결 실패 안내(다시 시도 · 서버 주소 변경)
 │  └─ build/icon.ico · icon.png        ← 확정 아이콘 3번(화이트 세라믹+6 AI 궤도 링 · work/ai-chatroom-app-icons/icon-3-orbit-prism.png) 변환
 ├─ android/                            ← Android(.apk) Capacitor 프로젝트
-│  ├─ package.json · capacitor.config.json   ← appId com.chunbong.aichatroom · appName AI 단톡방
+│  ├─ package.json · capacitor.config.json   ← appId com.chunbong.aichatroom · appName 피클과 아이들
 │  ├─ web/index.html                   ← 첫 실행 서버 주소 연결 화면(1회 입력·저장)
 │  ├─ assets/                          ← @capacitor/assets 입력(icon-only · foreground · background · splash · splash-dark)
 │  ├─ scripts/apply_android_template.mjs ← 멱등 템플릿 적용(멱등 · versionName · release 서명 블록)
@@ -71,13 +71,13 @@ ai-chatroom-app-build/                 ← 새 GitHub 저장소에 그대로 pus
 ```bash
 # 1) 새 GitHub 저장소에 이 폴더를 push (public 권장 — Actions 무료)
 cd work/ai-chatroom-app-build
-git init -b main && git add . && git commit -m "feat: AI 단톡방 exe/apk 빌드 파이프라인 v1.0.0"
+git init -b main && git add . && git commit -m "feat: 피클과 아이들 exe/apk 빌드 파이프라인 v1.0.0"
 git remote add origin https://github.com/<owner>/ai-chatroom-app.git
 git push -u origin main
 
 # 2) 태그 push → Actions가 .exe + .apk 빌드 → GitHub Release + release-manifest.json
 git tag v1.0.0 && git push origin v1.0.0
-#    (또는 GitHub Actions 탭 → Build AI Chatroom Apps → Run workflow)
+#    (또는 GitHub Actions 탭 → Build 피클과 아이들 Apps → Run workflow)
 
 # 3) 릴리스 자산(exe · apk)을 내려받아 다운로드 사이트 version.json 갱신 (원자 교체 · 검증 · 백업)
 python3 scripts/update_release_manifest.py --dry-run \

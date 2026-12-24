@@ -1,6 +1,6 @@
 'use strict';
 /**
- * AI 단톡방 — preload (contextIsolation · sandbox)
+ * 피클과 아이들 — preload (contextIsolation · sandbox)
  *
  * 로컬 페이지(file:// — setup.html · offline.html)에만 전체 셸 API 를 노출하고,
  * 원격 단톡방 페이지에는 읽기 전용 최소 API(버전 조회 · 허용 호스트 외부 열기)만 준다.

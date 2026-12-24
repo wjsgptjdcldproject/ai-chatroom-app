@@ -1,6 +1,6 @@
 'use strict';
 /**
- * AI 단톡방 — Windows 데스크톱 래퍼 (Electron 메인 프로세스)
+ * 피클과 아이들 — Windows 데스크톱 래퍼 (Electron 메인 프로세스)
  *
  *  · 기동: 저장된 단톡방 서버 주소(settings.json) → 없으면 서버 연결 창(setup.html)
  *  · 서버 주소 기본값: 환경변수 CHATROOM_URL || http://127.0.0.1:8787
@@ -127,7 +127,7 @@ function createMainWindow(serverUrl) {
     height: 900,
     minWidth: 980,
     minHeight: 640,
-    title: 'AI 단톡방',
+    title: '피클과 아이들',
     backgroundColor: '#f4f7f5',
     icon: path.join(__dirname, '..', 'build', 'icon.ico'),
     show: false,
@@ -204,7 +204,7 @@ function openSetupWindow() {
     resizable: false,
     maximizable: false,
     minimizable: true,
-    title: 'AI 단톡방 — 서버 주소',
+    title: '피클과 아이들 — 서버 주소',
     backgroundColor: '#f4f7f5',
     icon: path.join(__dirname, '..', 'build', 'icon.ico'),
     parent: mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined,
@@ -236,7 +236,7 @@ function reloadMain() {
 
 function showAbout() {
   const detail = [
-    'AI 단톡방 v' + APP_VERSION + ' (Windows · Electron)',
+    '피클과 아이들 v' + APP_VERSION + ' (Windows · Electron)',
     '서버: ' + getServerUrl(),
     '공식 춘봉 아바타 · 강제 업데이트 게이트(version.json) 호환',
     '',
@@ -244,8 +244,8 @@ function showAbout() {
   ].join('\n');
   dialog.showMessageBox(mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined, {
     type: 'info',
-    title: 'AI 단톡방',
-    message: 'AI 단톡방',
+    title: '피클과 아이들',
+    message: '피클과 아이들',
     detail,
     buttons: ['확인']
   });
@@ -254,7 +254,7 @@ function showAbout() {
 function buildMenu() {
   const template = [
     {
-      label: 'AI 단톡방',
+      label: '피클과 아이들',
       submenu: [
         { label: '서버 주소 변경…', accelerator: 'CmdOrCtrl+,', click: () => openSetupWindow() },
         { label: '지금 새로고침 (F5)', accelerator: 'F5', click: () => reloadMain() },

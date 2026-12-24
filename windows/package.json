@@ -1,8 +1,8 @@
 {
   "name": "ai-chatroom-desktop",
-  "productName": "AI 단톡방",
-  "version": "1.0.1",
-  "description": "AI 단톡방 — Windows 데스크톱 래퍼 (Electron · 공식 춘봉 아바타 · 강제 업데이트 게이트 호환)",
+  "productName": "피클과 아이들",
+  "version": "1.0.2",
+  "description": "피클과 아이들 — Windows 데스크톱 래퍼 (Electron · 공식 춘봉 아바타 · 강제 업데이트 게이트 호환)",
   "main": "src/main.js",
   "private": true,
   "author": "춘봉 (Pickle)",
@@ -18,7 +18,7 @@
   },
   "build": {
     "appId": "com.chunbong.aichatroom",
-    "productName": "AI 단톡방",
+    "productName": "피클과 아이들",
     "copyright": "Copyright © 2026 춘봉 (Pickle)",
     "directories": {
       "output": "dist",
@@ -48,7 +48,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "AI 단톡방",
+      "shortcutName": "피클과 아이들",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico",

@@ -12,7 +12,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
  * 연결 화면(web/index.html) → 네이티브 ChatroomWebActivity 를 여는 다리.
- *  - open({ url }): 서버 주소를 저장하고 단톡방 웹뷰 화면을 연다.
+ *  - open({ url }): 서버 주소를 저장하고 피클과 아이들 웹뷰 화면을 연다.
  *  - getSavedUrl(): 저장된 서버 주소
  *  - getAppVersion(): 앱 버전(versionName)
  */

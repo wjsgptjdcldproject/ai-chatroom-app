@@ -1,6 +1,6 @@
-# AI 단톡방 `.exe` / `.apk` 무료 빌드·배포 가이드 (초보자용)
+# 피클과 아이들 `.exe` / `.apk` 무료 빌드·배포 가이드 (초보자용)
 
-> 목표: **AI 단톡방 v7**을 Windows 설치 파일(`AI-Chatroom-Setup-1.0.0.exe`)과 Android 설치 파일(`AI-Chatroom-1.0.0.apk`)로
+> 목표: **피클과 아이들 v7**을 Windows 설치 파일(`AI-Chatroom-Setup-1.0.0.exe`)과 Android 설치 파일(`AI-Chatroom-1.0.0.apk`)로
 > **돈 한 푼 안 쓰고**(Play Store $25 없음 · 유료 도메인 없음 · 유료 플랜 없음) 빌드·배포하고,
 > 다운로드 사이트의 `version.json` 한 파일을 바꾸면 **구버전 앱이 자동으로 잠기는 강제 업데이트**까지 이어지는 절차.
 
@@ -63,20 +63,20 @@ Electron `node_modules`·Gradle 캐시는 매 실행 새로 받으므로 첫 빌
    cd work/ai-chatroom-app-build
    git init -b main
    git add .
-   git commit -m "feat: AI 단톡방 exe/apk 무료 빌드 파이프라인 v1.0.0"
+   git commit -m "feat: 피클과 아이들 exe/apk 무료 빌드 파이프라인 v1.0.0"
    git remote add origin https://github.com/<owner>/ai-chatroom-app.git
    git push -u origin main
    ```
    - `node_modules/` · `windows/dist/` · `*.jks` 는 `.gitignore` 로 빠집니다.
    - `git remote` 주소의 `<owner>/<repo>` 를 메모해 두세요(4단계에서 `--repo` 로 씁니다).
-3. (확인) 저장소 → **Actions** 탭에 `Build AI Chatroom Apps (.exe + .apk)` 워크플로가 보이면 성공.
+3. (확인) 저장소 → **Actions** 탭에 `Build 피클과 아이들 Apps (.exe + .apk)` 워크플로가 보이면 성공.
 
 ---
 
 ## 3. 2단계 — Actions 탭 1클릭 빌드
 
 ### 방법 A — 수동 실행 (가장 쉬움)
-1. 저장소 → **Actions** → 왼쪽 `Build AI Chatroom Apps (.exe + .apk)` → **Run workflow**.
+1. 저장소 → **Actions** → 왼쪽 `Build 피클과 아이들 Apps (.exe + .apk)` → **Run workflow**.
 2. 입력값:
    - `version` : **비워 두세요** (→ `windows/package.json` 의 `1.0.0` 사용)
    - `publish_release` : `true` (GitHub Release 생성·업로드)
@@ -253,10 +253,10 @@ python3 work/ai-chatroom-download-site/scripts/validate_manifest.py work/ai-chat
 ## 8. 앱 동작 & 설치 안내
 
 ### Windows (`AI-Chatroom-Setup-1.0.0.exe` · Electron · NSIS)
-- 설치: 실행 → (서명 안 된 빌드라 SmartScreen 이 뜨면 **추가 정보 → 실행**) → 설치 폴더 선택 → 바탕화면·시작 메뉴 바로가기 `AI 단톡방`.
+- 설치: 실행 → (서명 안 된 빌드라 SmartScreen 이 뜨면 **추가 정보 → 실행**) → 설치 폴더 선택 → 바탕화면·시작 메뉴 바로가기 `피클과 아이들`.
 - 첫 실행: **서버 주소 창**(`setup.html`) — 기본 `http://127.0.0.1:8787`. 이 PC에서 단톡방 서버(`python3 webapp/server.py`)를 켰다면 그대로 **연결**.
-  저장 위치: `%APPDATA%\AI 단톡방\settings.json` (`serverUrl`).
-- 언제든 바꾸기: 메뉴 `AI 단톡방 → 서버 주소 변경…` (`Ctrl+,`) · 새로고침 `F5`/`Ctrl+R` · `보기`(전체화면·확대/축소) · `버전 정보`.
+  저장 위치: `%APPDATA%\피클과 아이들\settings.json` (`serverUrl`).
+- 언제든 바꾸기: 메뉴 `피클과 아이들 → 서버 주소 변경…` (`Ctrl+,`) · 새로고침 `F5`/`Ctrl+R` · `보기`(전체화면·확대/축소) · `버전 정보`.
 - 유지 기능
   - 모든 http(s) 요청에 `X-Client-Version: <앱 버전>` 자동 주입 (웹앱이 426/오버레이와 같은 판정을 쓰도록).
   - 웹앱의 강제 업데이트 오버레이(`#forceUpdate`) 그대로 표시. 오버레이의 `Windows (.exe)` / `Android (.apk)` 버튼은 **github.com 계열 https 주소만** 시스템 브라우저로 엽니다(그 외 주소·`javascript:` 등 차단).

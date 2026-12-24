@@ -1,8 +1,8 @@
 {
   "name": "ai-chatroom-android",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
-  "description": "AI 단톡방 — Android 래퍼 (Capacitor · com.chunbong.aichatroom)",
+  "description": "피클과 아이들 — Android 래퍼 (Capacitor · com.chunbong.aichatroom)",
   "author": "춘봉 (Pickle)",
   "license": "UNLICENSED",
   "scripts": {

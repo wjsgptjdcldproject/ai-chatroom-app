@@ -1,4 +1,4 @@
-# 자체 검증 보고 — AI 단톡방 앱 빌드 파이프라인 (2026-12-24)
+# 자체 검증 보고 — 피클과 아이들 앱 빌드 파이프라인 (2026-12-24)
 
 실행 명령: `python3 tests/run_all_checks.py` → `tests/report_all_checks.json`
 

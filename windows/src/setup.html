@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' file: data:">
-<title>AI 단톡방 — 서버 주소</title>
+<title>피클과 아이들 — 서버 주소</title>
 <style>
   :root{--ink:#12251b;--muted:#5d6f64;--line:rgba(18,37,27,.12);--brand:#18b25a;--brand-d:#0f8f45}
   *{box-sizing:border-box}
@@ -33,21 +33,21 @@
 <body>
   <main class="card">
     <div class="hero">
-      <img src="../build/icon.png" alt="AI 단톡방">
-      <h1>AI 단톡방</h1>
-      <p class="sub">단톡방 서버 주소를 입력하면 바로 연결됩니다.<br>한 번 저장하면 다음부터는 자동으로 엽니다.</p>
+      <img src="../build/icon.png" alt="피클과 아이들">
+      <h1>피클과 아이들</h1>
+      <p class="sub">피클과 아이들 서버 주소를 입력하면 바로 연결됩니다.<br>한 번 저장하면 다음부터는 자동으로 엽니다.</p>
     </div>
     <form id="f" autocomplete="off" novalidate>
-      <label for="url">단톡방 서버 주소</label>
+      <label for="url">서버 주소</label>
       <input id="url" name="url" type="url" placeholder="http://127.0.0.1:8787" spellcheck="false" autocapitalize="off">
-      <p class="hint">기본값 <code>http://127.0.0.1:8787</code> — 이 PC에서 단톡방 서버(<code>python3 webapp/server.py</code>)를 켠 경우 그대로 연결하세요.<br>다른 PC·터널의 서버라면 그 주소(<code>http://…</code> 또는 <code>https://…</code>)를 입력합니다.</p>
+      <p class="hint">기본값 <code>http://127.0.0.1:8787</code> — 이 PC에서 피클과 아이들 서버(<code>python3 webapp/server.py</code>)를 켠 경우 그대로 연결하세요.<br>다른 PC·터널의 서버라면 그 주소(<code>http://…</code> 또는 <code>https://…</code>)를 입력합니다.</p>
       <div class="row">
         <button class="primary" type="submit">연결</button>
         <button class="ghost" type="button" id="cancel">취소</button>
       </div>
       <div class="err" id="err" role="alert"></div>
     </form>
-    <div class="foot">춘봉 · Pickle AI 단톡방 <span id="ver"></span></div>
+    <div class="foot">춘봉 · 피클과 아이들 <span id="ver"></span></div>
   </main>
 <script>
 (function(){

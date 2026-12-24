@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * AI 단톡방 Android — 템플릿 적용 스크립트 (멱등)
+ * 피클과 아이들 Android — 템플릿 적용 스크립트 (멱등)
  *
  *   cd android && node scripts/apply_android_template.mjs
  *

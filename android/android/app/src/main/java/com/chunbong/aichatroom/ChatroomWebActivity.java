@@ -43,7 +43,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * AI 단톡방 Android 본 화면 — 서버 URL을 전체 화면 WebView 로 띄우는 래퍼.
+ * 피클과 아이들 Android 본 화면 — 서버 URL을 전체 화면 WebView 로 띄우는 래퍼.
  *
  *  · 메인 문서 요청에 X-Client-Version: <versionName> 헤더를 붙여 보낸다.
  *    (API 요청의 X-Client-Version 은 웹앱 index.html 의 jfetch/fetchFeed 가 직접 붙인다.)
@@ -224,7 +224,7 @@ public class ChatroomWebActivity extends AppCompatActivity {
         box.setClickable(true);      // 뒤 웹뷰로 터치가 새지 않게 소비
         box.setFocusable(true);
 
-        box.addView(mkText("AI 단톡방", 13, Color.parseColor("#0F8F45"), true));
+        box.addView(mkText("피클과 아이들", 13, Color.parseColor("#0F8F45"), true));
         TextView title = mkText("업데이트가 필요합니다", 22, Color.parseColor("#12251B"), true);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tlp.topMargin = dp(6);
@@ -268,7 +268,7 @@ public class ChatroomWebActivity extends AppCompatActivity {
         box.setBackgroundColor(Color.parseColor("#F4F7F5"));
         box.setPadding(dp(26), dp(26), dp(26), dp(26));
 
-        box.addView(mkText("AI 단톡방", 13, Color.parseColor("#0F8F45"), true));
+        box.addView(mkText("피클과 아이들", 13, Color.parseColor("#0F8F45"), true));
         TextView title = mkText("서버에 연결할 수 없습니다", 22, Color.parseColor("#12251B"), true);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tlp.topMargin = dp(6);
@@ -456,7 +456,7 @@ public class ChatroomWebActivity extends AppCompatActivity {
 
     private void showError(String desc) {
         progress.setVisibility(View.GONE);
-        String msg = "단톡방 서버에 연결하지 못했습니다.\n\n" + serverUrl
+        String msg = "피클과 아이들 서버에 연결하지 못했습니다.\n\n" + serverUrl
                 + (TextUtils.isEmpty(desc) ? "" : "\n(" + desc + ")")
                 + "\n\n서버가 실행 중인지, 같은 네트워크인지 확인해 주세요.";
         errTxt.setText(msg);

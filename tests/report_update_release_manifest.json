@@ -46,7 +46,7 @@
     {
       "name": "T5 없는 파일 → 거부",
       "pass": true,
-      "detail": "파일이 없습니다: /tmp/aichatroom_manifest_test_3d_l2bbu/dist/nope.apk"
+      "detail": "파일이 없습니다: /tmp/aichatroom_manifest_test_nkyux65u/dist/nope.apk"
     },
     {
       "name": "T8 min>latest → 거부(전체 잠금 방지)",
@@ -126,7 +126,7 @@
     {
       "name": "T2 백업 생성(원본 보관)",
       "pass": true,
-      "detail": "['version.json.bak-20261224-155608-893']"
+      "detail": "['version.json.bak-20261224-170220-790']"
     },
     {
       "name": "T2 임시파일 정리",
@@ -221,7 +221,7 @@
     {
       "name": "T10 --json 출력",
       "pass": true,
-      "detail": "e_update\\\": true, \\\"build_status\\\": \\\"released\\\"}\\nvalidate_manifest OK\", \"version\": \"1.0.1\", \"manifest\": \"/tmp/aichatroom_manifest_test_3d_l2bbu/fromrelease/ds/public/version.json\", \"dry_run\": false}"
+      "detail": "e_update\\\": true, \\\"build_status\\\": \\\"released\\\"}\\nvalidate_manifest OK\", \"version\": \"1.0.1\", \"manifest\": \"/tmp/aichatroom_manifest_test_nkyux65u/fromrelease/ds/public/version.json\", \"dry_run\": false}"
     },
     {
       "name": "T11 실제 public/version.json 변경 없음(전후 동일)",

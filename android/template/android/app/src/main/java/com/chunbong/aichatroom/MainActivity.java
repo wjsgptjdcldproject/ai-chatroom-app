@@ -7,7 +7,7 @@ import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 
 /**
- * AI 단톡방 Android 진입점 (Capacitor).
+ * 피클과 아이들 Android 진입점 (Capacitor).
  *  - 첫 실행: 번들된 서버 연결 화면(web/index.html)을 그대로 보여 준다.
  *  - 저장된 서버 주소가 있으면 ChatroomWebActivity 를 바로 위에 띄운다(뒤로 가면 연결 화면으로 돌아와 주소 변경 가능).
  */
