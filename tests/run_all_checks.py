@@ -265,6 +265,10 @@ def main():
         "supportRequestWindowFeature(Window.FEATURE_NO_TITLE)",
         "getSupportActionBar()", "ab.hide()", "hideActionBar();"]) and mja.index("supportRequestWindowFeature") < mja.index("super.onCreate(savedInstanceState)")
     rec("C7 v1.0.5 ActionBar 제거 MainActivity(super 이전 FEATURE_NO_TITLE · hideActionBar)", nobar_main)
+    edge_main_inset = all(k in mja for k in [
+        "clearDecorFitsSystemWindows()", "ViewCompat.setFitsSystemWindows(v, false)",
+        "clearFitsSystemWindows(w.getDecorView())", "WindowCompat.setDecorFitsSystemWindows(w, false)"])
+    rec("C7 v1.0.5 MainActivity 윈도우 인셋(서브데코 fitsSystemWindows=false → 상태바 뒤까지 100%)", edge_main_inset)
     launch = stx.split("AppTheme.NoActionBarLaunch")[1] if "AppTheme.NoActionBarLaunch" in stx else ""
     nobar_style = ('<item name="windowActionBar">false</item>' in launch and '<item name="windowNoTitle">true</item>' in launch
                    and '<item name="android:windowNoTitle">true</item>' in launch

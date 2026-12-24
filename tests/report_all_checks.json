@@ -1,6 +1,6 @@
 {
-  "total": 53,
-  "passed": 53,
+  "total": 54,
+  "passed": 54,
   "failed": 0,
   "node": "/workspace/bin/node24/bin/node",
   "results": [
@@ -211,6 +211,11 @@
     },
     {
       "name": "C7 v1.0.5 ActionBar 제거 MainActivity(super 이전 FEATURE_NO_TITLE · hideActionBar)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "C7 v1.0.5 MainActivity 윈도우 인셋(서브데코 fitsSystemWindows=false → 상태바 뒤까지 100%)",
       "pass": true,
       "detail": ""
     },

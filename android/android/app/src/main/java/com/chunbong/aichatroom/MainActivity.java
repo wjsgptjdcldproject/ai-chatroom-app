@@ -5,9 +5,12 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.ActionBar;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
@@ -23,6 +26,9 @@ import com.getcapacitor.BridgeActivity;
  *    테마(AppTheme.NoActionBarLaunch)의 windowActionBar=false/windowNoTitle=true +
  *    super.onCreate 이후 남아 있으면 getSupportActionBar().hide() — 연결 화면 위에 겹치던
  *    AppCompat ActionBar(Toolbar, 98.4 CSS px) 를 완전히 없앤다.
+ *  - v1.0.5 윈도우 인셋: AppCompat NoActionBar 서브데코(abc_screen_simple)의 fitsSystemWindows=true
+ *    부모들이 상태바 인셋(129px=34.4 CSS)만큼 content 를 밀어내던 것 → fitsSystemWindows=false 로
+ *    내려 연결 화면 웹뷰가 상태바 뒤까지 100% (실기기 계층: 0,129-1440,3120 → 0,0-1440,3120).
  */
 public class MainActivity extends BridgeActivity {
 
@@ -37,6 +43,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         applyLightSystemBars();
         hideActionBar();           // v1.0.5: 만일 남아 있으면 숨긴다(2중 차단)
+        clearDecorFitsSystemWindows();   // v1.0.5: AppCompat 서브데코가 상태바 인셋만큼 content 를 밀어내지 않게
 
         if (savedInstanceState == null) {
             if (handleDeepLink(getIntent())) return;
@@ -82,6 +89,28 @@ public class MainActivity extends BridgeActivity {
     private void hideActionBar() {
         ActionBar ab = getSupportActionBar();
         if (ab != null) ab.hide();
+    }
+
+    /**
+     * v1.0.5 — 연결 화면을 진짜 Edge-to-Edge 로.
+     *  ActionBar 를 없애자 AppCompat 이 abc_screen_simple(FitWindowsLinearLayout) 서브데코를 쓰면서
+     *  PhoneWindow 의 fitsSystemWindows=true LinearLayout 이 상태바 인셋 129px 을 패딩으로 먹어
+     *  content 가 0,129 에서 시작했다(v1.0.4 는 ActionBar 서브데코라 0,0 전체).
+     *  → decor 부터 모든 조상 View 의 fitsSystemWindows 를 false 로 내려 인셋을 웹뷰까지 통과시킨다.
+     */
+    private void clearDecorFitsSystemWindows() {
+        Window w = getWindow();
+        WindowCompat.setDecorFitsSystemWindows(w, false);
+        clearFitsSystemWindows(w.getDecorView());
+    }
+
+    private static void clearFitsSystemWindows(View v) {
+        if (v == null) return;
+        ViewCompat.setFitsSystemWindows(v, false);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) clearFitsSystemWindows(g.getChildAt(i));
+        }
     }
 
     /** v1.0.4 — 상태바·내비게이션 바 투명 + 라이트 배경 위에서 아이콘(시계·배터리·제스처 바)을 어둡게. */
