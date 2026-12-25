@@ -113,6 +113,8 @@ git push origin v1.0.0
 
 > **적용됨 (2026-12-25 · v1.0.6)** — 전용 키스토어 `pickle-kids-release.jks`(alias `picklekids` · RSA 4096 · 유효 10,000일 · 인증서 SHA-256 `4f9368c26bb9d1b4988363ba2db23f379b58d91612e178917d83127e35f07d91`)로 서명합니다. 원본·비밀번호 백업은 `work/.secrets/pickle-kids-release/`(금고 `PICKLEKIDS_KEYSTORE_PASSWORD`)에만 있고 저장소에는 없습니다. Secrets 4개가 모두 있을 때만 `assembleRelease` → `apksigner verify --verbose --print-certs` → 인증서 지문·비debuggable 하드게이트를 거치고, 하나라도 없으면 종전처럼 debug 서명으로 빌드합니다.
 > ⚠️ 키를 새로 만들면(재발급) 서명이 바뀌어 기존 설치본 위에 `install -r` 이 안 된다 — 이 키를 옮기거나 지우지 말 것. 아래 4-1~4-3 은 키를 처음 만들 때의 절차입니다.
+>
+> **적용됨 (2026-12-25 · v1.0.7)** — 연결 화면 인셋은 `MainActivity` 가 `WindowInsetsCompat.Type.systemBars()` 기준으로 직접 소유합니다(`capacitor.config.json` `SystemBars.insetsHandling: "disable"`). SystemBars 플러그인의 `css` 모드는 DecorView 에 상태바 인셋을 패딩으로 줘 연결 화면이 상태바 129px 아래에서 시작할 수 있어 쓰지 않습니다(`--safe-area-inset-*` CSS 변수도 `MainActivity` 가 직접 주입). `insetsHandling` 을 `css`/`native` 로 되돌리지 말 것.
 
 - **안 해도 됩니다.** Secrets가 없으면 워크플로가 **debug 서명 APK**(`assembleDebug`)를 만들어 폰에 바로 설치됩니다.
 - 릴리스 서명(정식 배포·업데이트용)을 하려면 아래 4개 Secret을 등록합니다. **무료**입니다.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="1.0.6">
+<meta name="app-version" content="1.0.7">
 <title>피클과 아이들 — 서버 연결</title>
 <style>
   :root{--ink:#12251b;--muted:#5d6f64;--line:rgba(18,37,27,.12);--brand:#18b25a;--brand-d:#0f8f45;--bg1:#f2fbf5;--bg2:#e6f4ec}
@@ -62,7 +62,7 @@
      · 스킴이 없으면 도메인은 https://, 로컬(127.0.0.1·localhost·사설 IP)은 http:// 로 붙인다. */
   var KEY = "aichatroom.serverUrl";
   var DEFAULT_URL = "https://chat.trendpicklog.com";
-  var APP_VERSION = ((document.querySelector('meta[name="app-version"]') || {}).content || "1.0.6").trim();
+  var APP_VERSION = ((document.querySelector('meta[name="app-version"]') || {}).content || "1.0.7").trim();
   var $ = function(id){ return document.getElementById(id); };
   function isLoopback(h){ return /^(localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|\[::1\])$/i.test(h); }
   function parseServer(s){

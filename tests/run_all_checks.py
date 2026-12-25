@@ -255,8 +255,9 @@ def main():
     rec("C7 v1.0.4 styles.xml(투명 statusBar/navigationBar · 라이트 아이콘 · 컷아웃 shortEdges)", edge_style)
     ccfg = json.loads((BUILD / "android/capacitor.config.json").read_text(encoding="utf-8"))
     sb = (ccfg.get("plugins") or {}).get("SystemBars") or {}
-    rec("C7 v1.0.4 capacitor SystemBars(style LIGHT · insetsHandling css)",
-        sb.get("style") == "LIGHT" and sb.get("insetsHandling") == "css")
+    # v1.0.7: SystemBars 인셋 처리는 disable — DecorView 인셋은 MainActivity 가 직접 소유한다(아래 C11)
+    rec("C7 v1.0.4 capacitor SystemBars(style LIGHT 유지 · v1.0.7 insetsHandling disable)",
+        sb.get("style") == "LIGHT" and sb.get("insetsHandling") == "disable")
     wconn = (BUILD / "android/web/index.html").read_text(encoding="utf-8")
     rec("C7 v1.0.4 연결 화면 safe-area(--safe-area-inset-top/bottom · viewport-fit=cover)",
         "--safe-area-inset-top" in wconn and "--safe-area-inset-bottom" in wconn and "viewport-fit=cover" in wconn)
@@ -340,6 +341,28 @@ def main():
         and "certificate SHA-256 digest:" in wf2 and "application-debuggable" in wf2)
     rec("C10 서명 검증은 서명 빌드(has_keystore == 'true')에만 · 버전 게이트 유지",
         "has_keystore == 'true'" in wf2 and "check_version_gate.py --expect" in wf2)
+
+    # C11 v1.0.7 연결 화면 인셋 보정 — WindowInsetsCompat.Type.systemBars() 기준 · SystemBars 플러그인 패딩 제거
+    v107_main = all(k in mja for k in [
+        "WindowInsetsCompat.Type.systemBars()", "WindowInsetsCompat.Type.displayCutout()",
+        "WindowInsetsCompat.Type.ime()", "ViewCompat.setOnApplyWindowInsetsListener(decor",
+        "v.setPadding(0, 0, 0, imeVisible ? ime.bottom : 0)", "injectSafeAreaCss",
+        "--safe-area-inset-top", "addWebViewListener", "onPageCommitVisible",
+        "ViewCompat.requestApplyInsets(decor)"])
+    rec("C11 v1.0.7 MainActivity 인셋(DecorView 리스너 · systemBars 기준 · 상단패딩0 · IME 하단 · CSS 변수 주입)", v107_main)
+    no_plugin_pad = ("applyConnectionInsetListener();" in mja
+                     and mja.index("applyConnectionInsetListener();") > mja.index("super.onCreate(savedInstanceState)")
+                     and "insetsHandling" in (BUILD / "android/capacitor.config.json").read_text(encoding="utf-8"))
+    rec("C11 v1.0.7 연결 화면 인셋 리스너가 super.onCreate 이후에 설치된다", no_plugin_pad)
+    acc = json.loads((BUILD / "android/android/app/src/main/assets/capacitor.config.json").read_text(encoding="utf-8"))
+    sb2 = (acc.get("plugins") or {}).get("SystemBars") or {}
+    rec("C11 v1.0.7 적용본 assets/capacitor.config.json SystemBars insetsHandling disable",
+        sb2.get("insetsHandling") == "disable" and sb2.get("style") == "LIGHT")
+    vj2 = json.loads((BUILD / "version.json").read_text(encoding="utf-8"))
+    rec("C11 version.json latest_version %s · tag v%s" % (aver, aver),
+        vj2.get("latest_version") == aver and vj2.get("tag") == ("v" + aver) and vj2.get("min_supported_version") == "1.0.0")
+    rec("C11 v1.0.7 release-notes 존재 · 인셋 보정 문구",
+        rn.is_file() and "insetsHandling" in rn.read_text(encoding="utf-8"))
 
     passed = sum(1 for r in results if r["pass"])
     total = len(results)

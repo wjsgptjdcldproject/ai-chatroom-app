@@ -13,7 +13,7 @@
   "plugins": {
     "SystemBars": {
       "style": "LIGHT",
-      "insetsHandling": "css",
+      "insetsHandling": "disable",
       "hidden": false
     }
   }
