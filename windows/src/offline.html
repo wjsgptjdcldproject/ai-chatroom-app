@@ -48,6 +48,9 @@
   var url = q.get("url") || "";
   var code = q.get("code") || "";
   var desc = q.get("desc") || "";
+  // v12.11(C19): 표시 주소는 정규화한 origin 뿐 — 경로·쿼리(?token=… 등 일회성 값)는 화면에 쓰지 않는다
+  try { var uu = new URL(url); url = (uu.protocol === "https:" || uu.protocol === "http:") ? uu.origin : ""; }
+  catch (e) { url = ""; }
   document.getElementById("u").textContent = url;
   document.getElementById("c").textContent = (code || desc) ? ("오류 " + code + (desc ? " · " + desc : "")) : "";
   // v1.0.8 PK-11: 자동 재연결 카운터는 메인 프로세스가 보존해 쿼리로 넘겨준다 — 이 페이지가 다시 로드돼도

@@ -79,6 +79,18 @@ function normalizeServerUrl(input) {
   return r ? r.base : null;
 }
 
+/** v12.11(C19): 오프라인 오류 화면에 넘길 표시 주소 — origin(프로토콜+호스트+포트)만.
+ *  로드 실패 URL 전체(쿼리 ?token=… 같은 일회성 값·경로)를 오류 페이지 주소·화면·진단에 남기지 않는다. */
+function safeDisplayOrigin(url) {
+  try {
+    const u = new URL(String(url || ''));
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+    return u.origin;
+  } catch (e) {
+    return '';
+  }
+}
+
 function getServerUrl() {
   const s = loadSettings();
   return normalizeServerUrl(s.serverUrl) || normalizeServerUrl(DEFAULT_SERVER_URL) || null;
@@ -206,7 +218,8 @@ function createMainWindow(serverUrl) {
       // v1.0.8 PK-11: 자동 재연결 카운터(메인 프로세스 보존)를 쿼리로 넘긴다 — offline.html 재로드로 리셋되지 않는다.
       mainWindow.loadFile(path.join(__dirname, 'offline.html'), {
         query: {
-          url: validatedURL || serverUrl,
+          // v12.11(C19): origin+오류 코드만 — 일회성 접속 주소 전체(쿼리 token 포함)를 넘기지 않는다
+          url: safeDisplayOrigin(validatedURL || serverUrl),
           code: String(errorCode),
           desc: String(errorDescription || ''),
           autoRetries: String(autoReconnectCount),

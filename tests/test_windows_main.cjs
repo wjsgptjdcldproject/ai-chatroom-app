@@ -303,6 +303,21 @@ function flush() { return new Promise((r) => setImmediate(r)); }
   const qC = offQ(fcC);
   check('W18 정상 로드(did-finish-load) 후 자동 재연결 카운터 리셋(autoRetries=1)', qC && qC.autoRetries === '1' && qC.auto === '1', JSON.stringify(qC));
 
+  // W19 v12.11(C19): 오프라인 오류 화면에는 origin·오류 코드만 — 일회성 쿼리 값(token)을 넘기지 않는다
+  const fc19 = mainWin.loadFileCalls.length;
+  wc.emit('did-fail-load', {}, -106, 'ERR_INTERNET_DISCONNECTED',
+    'https://chat.example.com/prefix/?token=SECRET-ONE-TIME-TOKEN&x=1', true);
+  await flush();
+  const off19 = mainWin.loadFileCalls[fc19];
+  const q19s = off19 && off19[1] && off19[1].query ? JSON.stringify(off19[1].query) : '';
+  check('W19 C19 offline query: 원본 URL·쿼리(일회성 token) 제거 → origin 과 오류 코드만',
+    !!off19 && /offline\.html$/.test(off19[0]) && off19[1].query.url === 'https://chat.example.com'
+    && off19[1].query.code === '-106' && q19s.indexOf('SECRET-ONE-TIME-TOKEN') < 0
+    && q19s.indexOf('/prefix') < 0, q19s);
+  const offHtml19 = fs.readFileSync(path.join(BUILD, 'windows', 'src', 'offline.html'), 'utf8');
+  check('W19 C19 offline.html: 표시 주소를 origin 으로 정규화(방어 재확인)',
+    offHtml19.includes('uu.origin') && offHtml19.includes('v12.11(C19)'));
+
   // W13 second-instance → 메인 창 포커스
   mainWin.focused = false;
   (state.appOn['second-instance'] || []).forEach((fn) => fn());

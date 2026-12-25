@@ -1,6 +1,6 @@
 {
-  "total": 59,
-  "passed": 59,
+  "total": 61,
+  "passed": 61,
   "failed": 0,
   "results": [
     {
@@ -216,7 +216,7 @@
     {
       "name": "W18 최초 실패 → offline query auto=1 · autoRetries=0 · maxAutoRetries=30",
       "pass": true,
-      "detail": "{\"url\":\"https://chat.example.com/prefix\",\"code\":\"-106\",\"desc\":\"ERR_INTERNET_DISCONNECTED\",\"autoRetries\":\"0\",\"maxAutoRetries\":\"30\",\"auto\":\"1\"}"
+      "detail": "{\"url\":\"https://chat.example.com\",\"code\":\"-106\",\"desc\":\"ERR_INTERNET_DISCONNECTED\",\"autoRetries\":\"0\",\"maxAutoRetries\":\"30\",\"auto\":\"1\"}"
     },
     {
       "name": "W18 자동 재연결 1~30회: autoRetries 0→30 증가 · 30회째 auto=0(정지) — 페이지 재로드에도 리셋 0",
@@ -236,12 +236,22 @@
     {
       "name": "W18 수동 재시도 후 실패 → autoRetries=0 · auto=1(새 사이클)",
       "pass": true,
-      "detail": "{\"url\":\"https://chat.example.com/prefix\",\"code\":\"-106\",\"desc\":\"ERR_INTERNET_DISCONNECTED\",\"autoRetries\":\"0\",\"maxAutoRetries\":\"30\",\"auto\":\"1\"}"
+      "detail": "{\"url\":\"https://chat.example.com\",\"code\":\"-106\",\"desc\":\"ERR_INTERNET_DISCONNECTED\",\"autoRetries\":\"0\",\"maxAutoRetries\":\"30\",\"auto\":\"1\"}"
     },
     {
       "name": "W18 정상 로드(did-finish-load) 후 자동 재연결 카운터 리셋(autoRetries=1)",
       "pass": true,
-      "detail": "{\"url\":\"https://chat.example.com/prefix\",\"code\":\"-106\",\"desc\":\"ERR_INTERNET_DISCONNECTED\",\"autoRetries\":\"1\",\"maxAutoRetries\":\"30\",\"auto\":\"1\"}"
+      "detail": "{\"url\":\"https://chat.example.com\",\"code\":\"-106\",\"desc\":\"ERR_INTERNET_DISCONNECTED\",\"autoRetries\":\"1\",\"maxAutoRetries\":\"30\",\"auto\":\"1\"}"
+    },
+    {
+      "name": "W19 C19 offline query: 원본 URL·쿼리(일회성 token) 제거 → origin 과 오류 코드만",
+      "pass": true,
+      "detail": "{\"url\":\"https://chat.example.com\",\"code\":\"-106\",\"desc\":\"ERR_INTERNET_DISCONNECTED\",\"autoRetries\":\"1\",\"maxAutoRetries\":\"30\",\"auto\":\"1\"}"
+    },
+    {
+      "name": "W19 C19 offline.html: 표시 주소를 origin 으로 정규화(방어 재확인)",
+      "pass": true,
+      "detail": ""
     },
     {
       "name": "W13 second-instance → 메인 창 focus",
