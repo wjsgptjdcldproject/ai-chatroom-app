@@ -37,7 +37,8 @@ if (isLocalPage) {
     saveServerUrl: (url) => ipcRenderer.invoke('setup:save', url),
     cancelSetup: () => ipcRenderer.send('setup:cancel'),
     showSetup: () => ipcRenderer.send('app:showSetup'),
-    reconnect: () => ipcRenderer.send('app:reconnect'),
+    reconnect: () => ipcRenderer.send('app:reconnect'),                      // 자동 재연결(상한 카운트)
+    retryNow: () => ipcRenderer.send('app:reconnect', { manual: true }),   // v1.0.8 PK-11: 수동 '다시 시도' → 카운터 리셋
     openExternal
   });
 } else {

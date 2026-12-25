@@ -1,6 +1,6 @@
 {
-  "total": 53,
-  "passed": 53,
+  "total": 59,
+  "passed": 59,
   "failed": 0,
   "results": [
     {
@@ -141,7 +141,7 @@
     {
       "name": "W8 메인프레임 연결 실패 → offline.html(query 포함)",
       "pass": true,
-      "detail": "{\"url\":\"http://10.1.2.3:8787\",\"code\":\"-106\",\"desc\":\"ERR_INTERNET_DISCONNECTED\"}"
+      "detail": "{\"url\":\"http://10.1.2.3:8787\",\"code\":\"-106\",\"desc\":\"ERR_INTERNET_DISCONNECTED\",\"autoRetries\":\"0\",\"maxAutoRetries\":\"30\",\"auto\":\"1\"}"
     },
     {
       "name": "W8 서브프레임·ABORTED 무시",
@@ -214,6 +214,36 @@
       "detail": "[\"https://github.com/demo/ai-chatroom/releases/latest\"]"
     },
     {
+      "name": "W18 최초 실패 → offline query auto=1 · autoRetries=0 · maxAutoRetries=30",
+      "pass": true,
+      "detail": "{\"url\":\"https://chat.example.com/prefix\",\"code\":\"-106\",\"desc\":\"ERR_INTERNET_DISCONNECTED\",\"autoRetries\":\"0\",\"maxAutoRetries\":\"30\",\"auto\":\"1\"}"
+    },
+    {
+      "name": "W18 자동 재연결 1~30회: autoRetries 0→30 증가 · 30회째 auto=0(정지) — 페이지 재로드에도 리셋 0",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W18 상한(30) 도달 후 자동 reconnect 거부 — loadURL 0",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "W18 수동 재시도(manual) → 카운터 리셋 + loadURL 실행",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "W18 수동 재시도 후 실패 → autoRetries=0 · auto=1(새 사이클)",
+      "pass": true,
+      "detail": "{\"url\":\"https://chat.example.com/prefix\",\"code\":\"-106\",\"desc\":\"ERR_INTERNET_DISCONNECTED\",\"autoRetries\":\"0\",\"maxAutoRetries\":\"30\",\"auto\":\"1\"}"
+    },
+    {
+      "name": "W18 정상 로드(did-finish-load) 후 자동 재연결 카운터 리셋(autoRetries=1)",
+      "pass": true,
+      "detail": "{\"url\":\"https://chat.example.com/prefix\",\"code\":\"-106\",\"desc\":\"ERR_INTERNET_DISCONNECTED\",\"autoRetries\":\"1\",\"maxAutoRetries\":\"30\",\"auto\":\"1\"}"
+    },
+    {
       "name": "W13 second-instance → 메인 창 focus",
       "pass": true,
       "detail": ""
@@ -236,7 +266,7 @@
     {
       "name": "P3 preload IPC 채널 연결",
       "pass": true,
-      "detail": ""
+      "detail": "[[\"send\",\"shell:openExternal\",[\"https://github.com/demo/x/releases/latest\"]],[\"invoke\",\"setup:save\",[\"http://127.0.0.1:8787\"]],[\"send\",\"app:reconnect\",[]],[\"send\",\"app:reconnect\",[{\"manual\":true}]]]"
     },
     {
       "name": "P4 preload(원격 페이지) → 최소 API만(local:false, setup/reconnect 없음)",
@@ -264,7 +294,7 @@
       "detail": ""
     },
     {
-      "name": "H4 산출물 이름 실제 규칙(version 1.0.7 → AI-Chatroom-Setup-1.0.7.exe)",
+      "name": "H4 산출물 이름 실제 규칙(version 1.0.8 → AI-Chatroom-Setup-1.0.8.exe)",
       "pass": true,
       "detail": ""
     }

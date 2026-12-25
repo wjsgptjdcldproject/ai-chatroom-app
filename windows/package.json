@@ -1,7 +1,7 @@
 {
   "name": "ai-chatroom-desktop",
   "productName": "피클과 아이들",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "피클과 아이들 — Windows 데스크톱 래퍼 (Electron · 공식 춘봉 아바타 · 강제 업데이트 게이트 호환)",
   "main": "src/main.js",
   "private": true,

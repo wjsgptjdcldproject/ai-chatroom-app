@@ -26,6 +26,9 @@ import com.getcapacitor.WebViewListener;
  *  - 저장된 기준 주소가 있으면 ChatroomWebActivity 를 바로 위에 띄운다(뒤로 가면 연결 화면).
  *  - 딥링크 https://chat.trendpicklog.com/?token=… (또는 aichatroom://?token=…) 를 받으면
  *    기준 주소만 저장하고, 토큰 포함 URL 은 1회용 launchUrl 로 넘겨 바로 웹뷰를 연다.
+ *  - v1.0.8 PK-10: KEY_URL 에는 순수 origin(scheme+host+비표준 port)만 저장한다 — 딥링크에 경로가 붙어 있어도
+ *    (https://chat.trendpicklog.com/video-team?token=…) 경로·쿼리·해시는 1회용 launchUrl 로만 넘기고 저장하지 않는다.
+ *    (v1.0.7 이전에 경로 포함 딥링크가 KEY_URL 에 남은 설치는 실행 시 healSavedBase 로 origin 으로 복구)
  *  - v1.0.4 Edge-to-Edge: 상태바·내비게이션 바 투명 + 라이트 배경용 어두운 아이콘.
  *  - v1.0.5 ActionBar 제거: super.onCreate 이전 supportRequestWindowFeature(FEATURE_NO_TITLE) +
  *    테마(AppTheme.NoActionBarLaunch)의 windowActionBar=false/windowNoTitle=true +
@@ -72,6 +75,14 @@ public class MainActivity extends BridgeActivity {
             boolean showSettings = getIntent() != null && getIntent().getBooleanExtra("settings", false);
             SharedPreferences sp = getSharedPreferences(ChatroomShellPlugin.PREFS, MODE_PRIVATE);
             String saved = sp.getString(ChatroomShellPlugin.KEY_URL, "");
+            if (saved != null && !saved.isEmpty()) {
+                // v1.0.8 PK-10: v1.0.7 이전에 경로 포함 딥링크가 저장된 설치를 순수 origin 으로 복구한다.
+                String healed = ChatroomShellPlugin.healSavedBase(saved, DEEP_LINK_HOST);
+                if (!healed.equals(saved)) {
+                    sp.edit().putString(ChatroomShellPlugin.KEY_URL, healed).apply();
+                    saved = healed;
+                }
+            }
             if (!showSettings && saved != null && !saved.isEmpty()) {
                 openWeb(saved, null);
             }
@@ -100,10 +111,12 @@ public class MainActivity extends BridgeActivity {
         } else {
             return false;
         }
-        String base = ChatroomShellPlugin.normalizeBase(launch);
+        // v1.0.8 PK-10: 저장하는 기준 주소는 순수 origin(스킴+호스트+비표준 포트)만 — 딥링크의 경로·쿼리·해시는
+        //  여기서 저장하지 않고 launch(1회용 네비게이션 URL)로만 넘긴다. 그래야 다음 실행부터 404 가 나지 않는다.
+        String base = ChatroomShellPlugin.normalizeOrigin(launch);
         if (base == null) return false;
         SharedPreferences sp = getSharedPreferences(ChatroomShellPlugin.PREFS, MODE_PRIVATE);
-        sp.edit().putString(ChatroomShellPlugin.KEY_URL, base).apply();   // 기준 주소만 저장
+        sp.edit().putString(ChatroomShellPlugin.KEY_URL, base).apply();   // 순수 origin 만 저장 (경로 저장 안 함)
         return openWeb(base, launch);
     }
 

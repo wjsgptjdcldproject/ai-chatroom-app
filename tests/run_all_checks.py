@@ -361,8 +361,52 @@ def main():
     vj2 = json.loads((BUILD / "version.json").read_text(encoding="utf-8"))
     rec("C11 version.json latest_version %s · tag v%s" % (aver, aver),
         vj2.get("latest_version") == aver and vj2.get("tag") == ("v" + aver) and vj2.get("min_supported_version") == "1.0.0")
+    rn107 = BUILD / "release-notes" / "v1.0.7.md"
     rec("C11 v1.0.7 release-notes 존재 · 인셋 보정 문구",
-        rn.is_file() and "insetsHandling" in rn.read_text(encoding="utf-8"))
+        rn107.is_file() and "insetsHandling" in rn107.read_text(encoding="utf-8"))
+
+    # C12 v1.0.8 — PK-10(Android 딥링크 origin 정규화) · PK-11(Windows offline.html 자동 재연결 30회 상한 보존)
+    csj = (BUILD / "android/android/app/src/main/java/com/chunbong/aichatroom/ChatroomShellPlugin.java").read_text(encoding="utf-8")
+    pk10_java = all(k in mja for k in [
+        "ChatroomShellPlugin.normalizeOrigin(launch)",
+        "sp.edit().putString(ChatroomShellPlugin.KEY_URL, base).apply()",
+        "healSavedBase(saved, DEEP_LINK_HOST)",
+        "return openWeb(base, launch);",
+    ]) and "normalizeBase(launch)" not in mja
+    rec("C12 v1.0.8 PK-10 MainActivity: KEY_URL 에 normalizeOrigin(launch) 순수 origin 저장 · 경로는 launchUrl 로만", pk10_java)
+    pk10_plugin = all(k in csj for k in [
+        "public static String normalizeOrigin(String raw)",
+        "new URI(s)",
+        "port == 443", "port == 80",
+        "public static String healSavedBase(String saved, String deepLinkHost)",
+        "sp.edit().putString(KEY_URL, origin).apply()",
+    ])
+    rec("C12 v1.0.8 PK-10 ChatroomShellPlugin: normalizeOrigin(URI·기본포트 제거·비표준 포트 유지) · healSavedBase · open() 도 origin 저장", pk10_plugin)
+    tpl_main = (BUILD / "android/template/android/app/src/main/java/com/chunbong/aichatroom/MainActivity.java").read_text(encoding="utf-8")
+    tpl_csj = (BUILD / "android/template/android/app/src/main/java/com/chunbong/aichatroom/ChatroomShellPlugin.java").read_text(encoding="utf-8")
+    rec("C12 v1.0.8 템플릿 == 적용본(PK-10 수정)", tpl_main == mja and tpl_csj == csj)
+    ut = BUILD / "android/android/app/src/test/java/com/chunbong/aichatroom/ChatroomUrlNormalizeTest.java"
+    ut_t = BUILD / "android/template/android/app/src/test/java/com/chunbong/aichatroom/ChatroomUrlNormalizeTest.java"
+    utxt = ut.read_text(encoding="utf-8") if ut.is_file() else ""
+    rec("C12 v1.0.8 Android 단위 테스트 ChatroomUrlNormalizeTest(템플릿=적용본 · deepLink 경로→origin)",
+        ut.is_file() and ut_t.is_file() and utxt == ut_t.read_text(encoding="utf-8")
+        and 'normalizeOrigin("https://chat.trendpicklog.com/video-team?token=abc123#msg-7")' in utxt and "healSavedBase" in utxt)
+    wmain = (BUILD / "windows/src/main.js").read_text(encoding="utf-8")
+    woff = (BUILD / "windows/src/offline.html").read_text(encoding="utf-8")
+    wpre = (BUILD / "windows/src/preload.js").read_text(encoding="utf-8")
+    pk11_main = all(k in wmain for k in [
+        "MAX_AUTO_RECONNECT = 30", "let autoReconnectCount = 0", "autoRetries: String(autoReconnectCount)",
+        "maxAutoRetries: String(MAX_AUTO_RECONNECT)", "auto: autoReconnectCount < MAX_AUTO_RECONNECT ? '1' : '0'",
+        "if (autoReconnectCount >= MAX_AUTO_RECONNECT) return;", "if (manual) {", "wc.on('did-finish-load'"])
+    rec("C12 v1.0.8 PK-11 Windows main: 메인 프로세스 재연결 카운터(30 상한) · 쿼리 전달 · 수동 리셋 · did-finish-load 리셋", pk11_main)
+    pk11_html = all(k in woff for k in [
+        'q.get("autoRetries")', 'q.get("maxAutoRetries")', 'q.get("auto")', "api.retryNow", "if (!autoOn) return;",
+        '자동 재연결 " + maxTries + "회를 모두 시도']) and "if (tries > 30)" not in woff
+    rec("C12 v1.0.8 PK-11 offline.html: 메인 카운터 쿼리 사용 · 30회 도달 시 자동 재시도 정지 · 수동 retryNow", pk11_html)
+    rec("C12 v1.0.8 preload: retryNow(app:reconnect manual:true)",
+        "retryNow: () => ipcRenderer.send('app:reconnect', { manual: true })" in wpre)
+    rec("C12 v1.0.8 release-notes/v1.0.8.md 존재 · PK-10/PK-11 문구",
+        rn.is_file() and rn.name == "v1.0.8.md" and "PK-10" in rn.read_text(encoding="utf-8") and "PK-11" in rn.read_text(encoding="utf-8"))
 
     passed = sum(1 for r in results if r["pass"])
     total = len(results)

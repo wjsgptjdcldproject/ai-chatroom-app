@@ -17,6 +17,7 @@ const fs = require('node:fs');
 const APP_VERSION = app.getVersion();
 const DEFAULT_SERVER_URL = process.env.CHATROOM_URL || 'https://chat.trendpicklog.com';   // v1.0.3: 고정 도메인(구 127.0.0.1:8787)
 const HEADER_VERSION = 'X-Client-Version';
+const MAX_AUTO_RECONNECT = 30;   // v1.0.8 PK-11: 오프라인 자동 재연결 상한(회)
 const DOWNLOAD_HOSTS = new Set([
   'github.com',
   'objects.githubusercontent.com',
@@ -27,6 +28,9 @@ let mainWindow = null;
 let setupWindow = null;
 let currentServerUrl = null; // 메인 창이 지금 보고 있는 단톡방 서버 '기준 주소'(쿼리 제외)
 let pendingLaunchUrl = null;  // ?token=… 포함 1회용 첫 로드 URL — 파일에 저장하지 않는다
+// v1.0.8 PK-11: 연결 실패 후 자동 재연결 시도 횟수 — offline.html 이 매번 새로 로드돼도 리셋되지 않도록
+//  메인 프로세스가 보존한다. 서버 페이지가 정상 로드되거나 수동 '다시 시도'/주소 변경/새로고침 때만 0 으로 돌아간다.
+let autoReconnectCount = 0;
 
 // ------------------------------------------------------------------ settings
 
@@ -124,6 +128,7 @@ function installHeaderInjection() {
 
 function createMainWindow(serverUrl) {
   currentServerUrl = serverUrl;   // 기준 주소(쿼리 없음)
+  autoReconnectCount = 0;         // v1.0.8 PK-11: 새 창/새 주소 연결은 자동 재연결 사이클을 새로 시작한다
   const firstLoad = pendingLaunchUrl || serverUrl;   // ?token=… 은 첫 로드에만
   pendingLaunchUrl = null;
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -183,6 +188,14 @@ function createMainWindow(serverUrl) {
     openExternalIfSafe(url);
   });
 
+  // v1.0.8 PK-11: 서버 페이지가 실제로 로드되면(파일 페이지 아님) 자동 재연결 카운터를 리셋한다.
+  wc.on('did-finish-load', () => {
+    try {
+      const u = wc.getURL();
+      if (u && !u.startsWith('file://')) autoReconnectCount = 0;
+    } catch (e) {}
+  });
+
   // 서버 연결 실패 → 로컬 안내 페이지
   wc.on('did-fail-load', (event, errorCode, errorDescription, validatedURL, isMainFrame) => {
     if (!isMainFrame) return;
@@ -190,11 +203,15 @@ function createMainWindow(serverUrl) {
     if (validatedURL && validatedURL.startsWith('file://')) return;
     setImmediate(() => {
       if (!mainWindow || mainWindow.isDestroyed()) return;
+      // v1.0.8 PK-11: 자동 재연결 카운터(메인 프로세스 보존)를 쿼리로 넘긴다 — offline.html 재로드로 리셋되지 않는다.
       mainWindow.loadFile(path.join(__dirname, 'offline.html'), {
         query: {
           url: validatedURL || serverUrl,
           code: String(errorCode),
-          desc: String(errorDescription || '')
+          desc: String(errorDescription || ''),
+          autoRetries: String(autoReconnectCount),
+          maxAutoRetries: String(MAX_AUTO_RECONNECT),
+          auto: autoReconnectCount < MAX_AUTO_RECONNECT ? '1' : '0'
         }
       });
     });
@@ -241,6 +258,7 @@ function reloadMain() {
   if (!cur || cur.startsWith('file://')) {
     const u = getServerUrl();
     if (!u) { openSetupWindow(); return; }
+    autoReconnectCount = 0;   // v1.0.8 PK-11: 사용자가 직접 새로고침(F5·Ctrl+R) → 수동 시도로 새 사이클
     mainWindow.loadURL(pendingLaunchUrl || u);
     pendingLaunchUrl = null;
   } else {
@@ -341,11 +359,19 @@ function registerIpc() {
     openSetupWindow();
   });
 
-  ipcMain.on('app:reconnect', (event) => {
+  ipcMain.on('app:reconnect', (event, opts) => {
     if (!isMainSender(event)) return;
     if (!mainWindow || mainWindow.isDestroyed()) return;
     const u = getServerUrl();
     if (!u) { openSetupWindow(); return; }   // v1.0.3: 저장 주소가 없으면 설정 창
+    // v1.0.8 PK-11: 자동 재연결은 MAX_AUTO_RECONNECT(30)회에서 정지하고, 수동 '다시 시도'(manual)만 카운터를 리셋한다.
+    const manual = !!(opts && opts.manual);
+    if (manual) {
+      autoReconnectCount = 0;
+    } else {
+      if (autoReconnectCount >= MAX_AUTO_RECONNECT) return;   // 상한 도달 — 자동 재연결 거부
+      autoReconnectCount += 1;
+    }
     mainWindow.loadURL(pendingLaunchUrl || u);
     pendingLaunchUrl = null;
   });

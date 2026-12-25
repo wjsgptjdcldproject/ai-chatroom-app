@@ -32,7 +32,7 @@
     <p class="lead">피클과 아이들 서버가 켜져 있는지 확인해 주세요.</p>
     <div class="url" id="u"></div>
     <div class="code" id="c"></div>
-    <div class="tips">
+    <div class="tips" id="tips">
       ① 인터넷 연결·서버 상태 확인 — 이 창은 8초마다 자동으로 다시 연결합니다<br>
       ② 기본 고정 주소는 <code>https://chat.trendpicklog.com</code> (아래 주소가 다르면 <b>서버 주소 변경</b>)<br>
       ③ 이 PC에서 직접 띄운 서버라면 <code>python webapp\server.py</code> 실행 후 <code>http://127.0.0.1:8787</code>
@@ -50,17 +50,30 @@
   var desc = q.get("desc") || "";
   document.getElementById("u").textContent = url;
   document.getElementById("c").textContent = (code || desc) ? ("오류 " + code + (desc ? " · " + desc : "")) : "";
+  // v1.0.8 PK-11: 자동 재연결 카운터는 메인 프로세스가 보존해 쿼리로 넘겨준다 — 이 페이지가 다시 로드돼도
+  //  리셋되지 않는다(예전에는 페이지 재로드 때 tries=0 으로 돌아가 8초 무한 재시도).
+  var tries = parseInt(q.get("autoRetries") || "0", 10) || 0;
+  var maxTries = parseInt(q.get("maxAutoRetries") || "30", 10) || 30;
+  var autoOn = q.get("auto") !== "0";
+  var tips = document.getElementById("tips");
+  if (tips) {
+    if (autoOn) {
+      tips.firstChild.textContent = "① 인터넷 연결·서버 상태 확인 — 8초마다 자동으로 다시 연결합니다 (자동 재연결 " + tries + "/" + maxTries + ") ";
+    } else {
+      tips.firstChild.textContent = "자동 재연결 " + maxTries + "회를 모두 시도했지만 연결하지 못했습니다. 서버 상태를 확인한 뒤 아래 '다시 시도'를 눌러 주세요. ";
+    }
+  }
   var api = window.chatroomShell;
   if (!api) return;
-  document.getElementById("retry").addEventListener("click", function(){ api.reconnect(); });
+  document.getElementById("retry").addEventListener("click", function(){
+    // v1.0.8 PK-11: 수동 '다시 시도' → 메인 프로세스의 자동 재연결 카운터를 리셋하고 새 사이클을 시작한다.
+    if (typeof api.retryNow === "function") api.retryNow(); else api.reconnect();
+  });
   document.getElementById("setup").addEventListener("click", function(){ api.showSetup(); });
-  // v1.0.3: 오프라인 안내 중 자동 재연결(8초 간격, 최대 30회) — 서버/터널이 살아나면 자동 복귀
-  var tries = 0;
-  var auto = setInterval(function(){
-    tries++;
-    if (tries > 30) { clearInterval(auto); return; }
-    api.reconnect();
-  }, 8000);
+  if (!autoOn) return;   // 상한(30회) 도달 — 자동 재시도 정지, 수동 버튼만 남는다
+  // v1.0.3~: 오프라인 안내 중 자동 재연결(8초 간격) — 최대 30회, 메인 프로세스가 카운트한다
+  var auto = setInterval(function(){ api.reconnect(); }, 8000);
+  window.addEventListener("beforeunload", function(){ clearInterval(auto); });
 })();
 </script>
 </body>

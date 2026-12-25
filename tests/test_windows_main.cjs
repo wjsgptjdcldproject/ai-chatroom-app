@@ -259,6 +259,50 @@ function flush() { return new Promise((r) => setImmediate(r)); }
   state.ipcOn['shell:openExternal']({ sender: {} }, 'https://github.com/demo/evil/releases/latest');
   check('W16 shell:openExternal 허용 호스트만', state.openExternalCalls.length === 1 && state.openExternalCalls[0].startsWith('https://github.com/demo/ai-chatroom/'), JSON.stringify(state.openExternalCalls));
 
+  // W18 v1.0.8 PK-11: offline.html 자동 재연결 30회 상한이 재로드로 리셋되지 않는다(메인 프로세스 카운터 · 쿼리 전달)
+  const offQ = (idx) => mainWin.loadFileCalls[idx] && mainWin.loadFileCalls[idx][1] && mainWin.loadFileCalls[idx][1].query;
+  state.ipcOn['app:reconnect']({ sender: mainWin.webContents }, { manual: true });   // 수동: 카운터 0 → 새 사이클
+  let fcA = mainWin.loadFileCalls.length;
+  wc.emit('did-fail-load', {}, -106, 'ERR_INTERNET_DISCONNECTED', 'https://chat.example.com/prefix', true);
+  await flush();
+  const qA = offQ(fcA);
+  check('W18 최초 실패 → offline query auto=1 · autoRetries=0 · maxAutoRetries=30',
+    qA && qA.auto === '1' && qA.autoRetries === '0' && qA.maxAutoRetries === '30', JSON.stringify(qA));
+  let loopOk = true;
+  let loopDetail = '';
+  for (let i = 1; i <= 30; i++) {
+    const lu = mainWin.loadURLCalls.length;
+    const fb = mainWin.loadFileCalls.length;
+    state.ipcOn['app:reconnect']({ sender: mainWin.webContents });   // 자동 재연결(8초 간격 tick)
+    if (mainWin.loadURLCalls.length !== lu + 1) { loopOk = false; loopDetail = 'loadURL 없음 i=' + i; break; }
+    wc.emit('did-fail-load', {}, -106, 'ERR_INTERNET_DISCONNECTED', 'https://chat.example.com/prefix', true);
+    await flush();
+    const q = offQ(fb);
+    const wantAuto = i < 30 ? '1' : '0';
+    if (!q || q.autoRetries !== String(i) || q.auto !== wantAuto) { loopOk = false; loopDetail = 'i=' + i + ' ' + JSON.stringify(q); break; }
+  }
+  check('W18 자동 재연결 1~30회: autoRetries 0→30 증가 · 30회째 auto=0(정지) — 페이지 재로드에도 리셋 0', loopOk, loopDetail);
+  const lu30 = mainWin.loadURLCalls.length;
+  state.ipcOn['app:reconnect']({ sender: mainWin.webContents });   // 31번째 자동 재연결은 상한으로 거부
+  check('W18 상한(30) 도달 후 자동 reconnect 거부 — loadURL 0', mainWin.loadURLCalls.length === lu30, mainWin.loadURLCalls.length - lu30);
+  state.ipcOn['app:reconnect']({ sender: mainWin.webContents }, { manual: true });   // 수동 '다시 시도'
+  check('W18 수동 재시도(manual) → 카운터 리셋 + loadURL 실행', mainWin.loadURLCalls.length === lu30 + 1);
+  const fcB = mainWin.loadFileCalls.length;
+  wc.emit('did-fail-load', {}, -106, 'ERR_INTERNET_DISCONNECTED', 'https://chat.example.com/prefix', true);
+  await flush();
+  const qB = offQ(fcB);
+  check('W18 수동 재시도 후 실패 → autoRetries=0 · auto=1(새 사이클)', qB && qB.autoRetries === '0' && qB.auto === '1', JSON.stringify(qB));
+  // 서버 페이지 정상 로드(did-finish-load · file:// 아님) → 카운터 리셋
+  state.ipcOn['app:reconnect']({ sender: mainWin.webContents });   // 자동 1회 → 카운터 1
+  wc.url = 'https://chat.example.com/prefix';
+  wc.emit('did-finish-load');                                     // 서버 페이지 로드 성공 → 카운터 0 으로 리셋
+  state.ipcOn['app:reconnect']({ sender: mainWin.webContents });   // 다시 자동 1회 → 1 (리셋 안 됐으면 2)
+  const fcC = mainWin.loadFileCalls.length;
+  wc.emit('did-fail-load', {}, -106, 'ERR_INTERNET_DISCONNECTED', 'https://chat.example.com/prefix', true);
+  await flush();
+  const qC = offQ(fcC);
+  check('W18 정상 로드(did-finish-load) 후 자동 재연결 카운터 리셋(autoRetries=1)', qC && qC.autoRetries === '1' && qC.auto === '1', JSON.stringify(qC));
+
   // W13 second-instance → 메인 창 포커스
   mainWin.focused = false;
   (state.appOn['second-instance'] || []).forEach((fn) => fn());
@@ -277,7 +321,7 @@ function flush() { return new Promise((r) => setImmediate(r)); }
   require(PRELOAD);
   const localApi = lastExposed;
   check('P1 preload(file://) → chatroomShell 전체 API', localApi && localApi.name === 'chatroomShell' && localApi.api.local === true
-    && ['getVersion', 'getSetup', 'saveServerUrl', 'cancelSetup', 'showSetup', 'reconnect', 'openExternal'].every((k) => typeof localApi.api[k] === 'function'));
+    && ['getVersion', 'getSetup', 'saveServerUrl', 'cancelSetup', 'showSetup', 'reconnect', 'retryNow', 'openExternal'].every((k) => typeof localApi.api[k] === 'function'));
   preloadElectronMock.calls = [];
   const okOpen = localApi.api.openExternal('https://github.com/demo/x/releases/latest');
   const badOpen1 = localApi.api.openExternal('https://evil.example/x');
@@ -287,7 +331,11 @@ function flush() { return new Promise((r) => setImmediate(r)); }
     && preloadElectronMock.calls.length === 1 && preloadElectronMock.calls[0][1] === 'shell:openExternal', JSON.stringify(preloadElectronMock.calls));
   localApi.api.saveServerUrl('http://127.0.0.1:8787');
   localApi.api.reconnect();
-  check('P3 preload IPC 채널 연결', preloadElectronMock.calls.some((c) => c[1] === 'setup:save' && c[0] === 'invoke') && preloadElectronMock.calls.some((c) => c[1] === 'app:reconnect' && c[0] === 'send'));
+  localApi.api.retryNow();
+  check('P3 preload IPC 채널 연결', preloadElectronMock.calls.some((c) => c[1] === 'setup:save' && c[0] === 'invoke')
+    && preloadElectronMock.calls.some((c) => c[1] === 'app:reconnect' && c[0] === 'send' && c[2].length === 0)
+    && preloadElectronMock.calls.some((c) => c[1] === 'app:reconnect' && c[0] === 'send' && c[2][0] && c[2][0].manual === true),
+    JSON.stringify(preloadElectronMock.calls));
 
   // 원격(http) 페이지 — 최소 API 만
   global.window = { location: { protocol: 'http:' } };
@@ -301,7 +349,7 @@ function flush() { return new Promise((r) => setImmediate(r)); }
   // HTML 파일 존재·핵심 문구
   for (const [f, needles] of [
     ['setup.html', ['chatroomShell', 'saveServerUrl', 'getSetup', '취소']],
-    ['offline.html', ['reconnect', 'showSetup', '다시 시도', '서버 주소 변경']]
+    ['offline.html', ['reconnect', 'showSetup', '다시 시도', '서버 주소 변경', 'autoRetries', 'retryNow']]
   ]) {
     const p = path.join(BUILD, 'windows', 'src', f);
     const html = fs.readFileSync(p, 'utf8');

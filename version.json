@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "app_name": "피클과 아이들",
-  "latest_version": "1.0.7",
+  "latest_version": "1.0.8",
   "min_supported_version": "1.0.0",
   "force_update": true,
-  "tag": "v1.0.7",
-  "released_at": "2026-12-25",
+  "tag": "v1.0.8",
+  "released_at": "2026-12-26",
   "repository": "wjsgptjdcldproject/ai-chatroom-app",
   "note": "버전 정본(스키마) — package.json · index.html meta app-version 과 3자 일치를 CI 하드게이트(scripts/check_version_gate.py)가 강제한다. 다운로드 사이트 public/version.json 은 이 값과 같아야 한다."
 }
